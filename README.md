@@ -648,6 +648,12 @@ GitHub Actions автоматически выполняет проверки н
 
 ---
 
+
+### Additional speech engine: VoxLingua107
+
+An optional SpeechBrain ECAPA-TDNN model adds a second speech-identification route with 107 documented language classes. Install it with `pip install -e ".[low-resource]"`. Select **VoxLingua107** in the Streamlit speech-engine selector or submit `engine=voxlingua107` to the REST audio endpoint. This model is a closed-set classifier and can still perform poorly on some low-resource languages, accents and recording conditions; its score is not a calibrated accuracy estimate. See the [official model card](https://huggingface.co/speechbrain/lang-id-voxlingua107-ecapa).
+
+
 ## Acknowledgements
 
 - [faster-whisper](https://github.com/SYSTRAN/faster-whisper)

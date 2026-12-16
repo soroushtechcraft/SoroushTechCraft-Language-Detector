@@ -1,6 +1,8 @@
 name: Real multilingual benchmark
 
 on:
+  push:
+    branches: ["research/**"]
   workflow_dispatch:
     inputs:
       languages:
@@ -44,16 +46,19 @@ jobs:
             --splits validation test
       - name: Run Whisper, FastText and VoxLingua107
         env:
+          WHISPER_SIZE: ${{ inputs.whisper_size }}
           WHISPER_DEVICE: cpu
           WHISPER_COMPUTE_TYPE: int8
           VOXLINGUA_DEVICE: cpu
         run: |
           python evaluation/run_models.py data/fleurs/manifest.csv \
-            --whisper-size ${{ inputs.whisper_size }} \
+            --whisper-size "$WHISPER_SIZE" \
             --output reports/predictions.csv
       - name: Compare models and select per-language candidates on validation only
         run: python evaluation/compare_models.py reports/predictions.csv --output reports/comparison.json
       - name: Build controlled mixed-language test clips
+        env:
+          FLEURS_LANGUAGES: ${{ inputs.languages }}
         run: |
           python evaluation/create_mixed_audio.py data/fleurs/manifest.csv \
             --languages $FLEURS_LANGUAGES \
@@ -71,5 +76,7 @@ jobs:
           path: |
             reports/
             data/fleurs/manifest.csv
+            data/mixed/manifest.csv
+            data/mixed/segments.csv
           if-no-files-found: error
           retention-days: 30

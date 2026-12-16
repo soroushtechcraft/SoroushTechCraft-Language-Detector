@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "soroushtechcraft-language-detector"
-version = "0.2.0"
+version = "0.3.0"
 description = "Speech-first multilingual language identification with a text detection engine."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,9 +20,22 @@ app = [
   "fasttext-wheel>=0.9.2",
   "streamlit>=1.41.0",
 ]
+api = [
+  "faster-whisper>=1.1.0",
+  "fasttext-wheel>=0.9.2",
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.30.0",
+  "python-multipart>=0.0.9",
+]
+desktop = [
+  "faster-whisper>=1.1.0",
+  "fasttext-wheel>=0.9.2",
+  "PySide6>=6.7.0",
+]
 dev = [
   "pytest>=8.0.0",
   "ruff>=0.6.0",
+  "httpx>=0.27.0",
 ]
 
 [tool.setuptools.packages.find]

@@ -16,7 +16,17 @@ FLEURS is a balanced multilingual benchmark, not a complete proxy for spontaneou
 
 Mozilla Data Collective currently lists hundreds of language datasets. Scripted Speech 27.0 includes 295 languages and Spontaneous Speech 5.0 includes 80 languages. The language dataset terms are CC0-1.0 according to Mozilla documentation. Download is through Mozilla Data Collective; account access may be required. Do not scrape or redistribute data contrary to its terms.
 
-Use Common Voice as an external robustness set after documenting each language release, split, locale and source. Scripted and spontaneous speech must be reported separately.
+Use Common Voice as an external robustness set after documenting each language release, split, locale and source. Scripted and spontaneous speech must be reported separately. Datasets are obtained through the official [Mozilla Data Collective portal](https://commonvoice.mozilla.org/datasets); the repository does not bypass its access controls.
+
+For a downloaded language archive, create a speaker-disjoint manifest:
+
+```bash
+python evaluation/import_common_voice.py path/to/validated.tsv \\
+  --clips-dir path/to/clips --language ab --release "cv-27.0-ab" \\
+  --output data/common_voice/ab-manifest.csv
+```
+
+The importer hashes contributor IDs before writing the manifest and deterministically assigns speakers to train/validation/test. Do not attempt to identify contributors. Record the exact release and licence displayed by Mozilla Data Collective.
 
 ## Text language identification
 

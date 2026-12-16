@@ -1,4 +1,4 @@
-from evaluation.benchmark import calculate
+from language_detector.benchmark import calculate
 
 
 def test_benchmark_calculates_metrics_and_confusions():

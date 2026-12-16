@@ -3,10 +3,15 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
+
+SUPPORTED_MODEL_SIZES = {"tiny", "base", "small", "medium", "large-v3"}
 
 
 @dataclass(frozen=True)
 class AudioDetection:
+    """Language identification result returned by the speech engine."""
+
     language: str
     probability: float
     transcription: str
@@ -23,28 +28,35 @@ def _load_whisper_model(model_size: str):
 
 
 def detect_audio_language(
-    audio_path: str,
+    audio_path: str | Path,
     model_size: str = "small",
 ) -> AudioDetection:
     """Identify the dominant spoken language in an audio file.
 
-    The returned language probability is Whisper's estimate for the detected
-    language. It should not be interpreted as a calibrated correctness score.
+    Whisper estimates a language for the audio sample. It does not provide
+    reliable word-by-word language segmentation for code-switched speech.
+    The returned language probability is not a calibrated accuracy measure.
     """
-    if not os.path.isfile(audio_path):
-        raise FileNotFoundError(f"Audio file does not exist: {audio_path}")
+    path = Path(audio_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Audio file does not exist: {path}")
+    if model_size not in SUPPORTED_MODEL_SIZES:
+        choices = ", ".join(sorted(SUPPORTED_MODEL_SIZES))
+        raise ValueError(f"Unsupported model size. Choose one of: {choices}")
 
     model = _load_whisper_model(model_size)
     segments, info = model.transcribe(
-        audio_path,
+        str(path),
         task="transcribe",
         language=None,
         beam_size=5,
         vad_filter=True,
     )
-    transcription = " ".join(
-        segment.text.strip() for segment in segments if segment.text.strip()
-    ).strip()
+    transcription_parts = [
+        segment.text.strip()
+        for segment in segments
+        if segment.text and segment.text.strip()
+    ]
 
     language = getattr(info, "language", None)
     if not language:
@@ -54,5 +66,5 @@ def detect_audio_language(
     return AudioDetection(
         language=language.lower(),
         probability=max(0.0, min(probability, 1.0)),
-        transcription=transcription,
+        transcription=" ".join(transcription_parts),
     )

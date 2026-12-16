@@ -13,6 +13,7 @@ from .common import language_name
 from .registry import get_model_coverage
 from .segments import detect_audio_segments
 from .text import detect_text_languages
+from .voxlingua import detect_audio_language_voxlingua
 
 MAX_UPLOAD_BYTES = int(os.getenv("LANGUAGE_DETECTOR_MAX_UPLOAD_BYTES", 25 * 1024 * 1024))
 ALLOWED_AUDIO_SUFFIXES = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac", ".mp4", ".webm"}
@@ -81,15 +82,31 @@ async def detect_audio(
     file: Annotated[UploadFile, File()],
     model_size: Annotated[str, Form()] = "small",
     segment_analysis: Annotated[bool, Form()] = True,
+    engine: Annotated[str, Form()] = "whisper",
 ) -> dict:
     temp_path, _suffix = await _store_upload(file)
     try:
+        if engine == "voxlingua107":
+            result = detect_audio_language_voxlingua(temp_path)
+            return {
+                "language": result.language,
+                "language_name": language_name(result.language),
+                "model_score": result.score,
+                "model": result.model,
+                "score_semantics": (
+                    "VoxLingua107 closed-set model score; not calibrated accuracy "
+                    "or an unknown-language rejection score."
+                ),
+            }
+        if engine != "whisper":
+            raise HTTPException(status_code=422, detail="engine must be whisper or voxlingua107.")
         result = detect_audio_language(temp_path, model_size=model_size)
         payload = {
             "language": result.language,
             "language_name": language_name(result.language),
             "model_score": result.probability,
             "transcription": result.transcription,
+            "model": "Whisper",
             "score_semantics": "Whisper language probability; not calibrated accuracy.",
         }
         if segment_analysis:

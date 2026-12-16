@@ -22,7 +22,8 @@ A GitHub Actions green check is not equivalent to a scientific validation or a c
 
 ## Acoustic code-switch gate
 
-- [ ] Evaluate window-level acoustic predictions on annotated mixed-language recordings.
+- [x] Add a controlled concatenated-utterance acoustic stress-test generator and time-aligned evaluator.
+- [ ] Evaluate window-level acoustic predictions on natural, human-annotated within-sentence code-switch recordings.
 - [ ] Report segment-level precision/recall/F1 and boundary tolerance.
 - [ ] Include code-switching within a sentence, short language spans, silence, overlap, accents and unsupported languages.
 - [ ] Do not call sliding-window classification word-level detection.

@@ -3,8 +3,8 @@ from __future__ import annotations
 import os
 import urllib.request
 from dataclasses import dataclass
-from pathlib import Path
 from functools import lru_cache
+from pathlib import Path
 
 MODEL_URL = (
     "https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz"
@@ -31,8 +31,10 @@ def _ensure_model(model_path: Path) -> Path:
             MODEL_URL,
             headers={"User-Agent": "SoroushTechCraft-Language-Detector/0.1"},
         )
-        with urllib.request.urlopen(request, timeout=60) as response:
-            with temporary_path.open("wb") as output:
+        with (
+            urllib.request.urlopen(request, timeout=60) as response,
+            temporary_path.open("wb") as output,
+        ):
                 while chunk := response.read(1024 * 1024):
                     output.write(chunk)
         if temporary_path.stat().st_size < 100_000:

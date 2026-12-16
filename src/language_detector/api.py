@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
@@ -63,7 +64,10 @@ async def _store_upload(file: UploadFile) -> tuple[str, str]:
     if not content:
         raise HTTPException(status_code=422, detail="Uploaded audio is empty.")
     if len(content) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="Audio upload exceeds the configured size limit.")
+        raise HTTPException(
+            status_code=413,
+            detail="Audio upload exceeds the configured size limit.",
+        )
     handle = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
     try:
         handle.write(content)
@@ -74,9 +78,9 @@ async def _store_upload(file: UploadFile) -> tuple[str, str]:
 
 @app.post("/detect/audio")
 async def detect_audio(
-    file: UploadFile = File(...),
-    model_size: str = Form(default="small"),
-    segment_analysis: bool = Form(default=True),
+    file: Annotated[UploadFile, File()],
+    model_size: Annotated[str, Form()] = "small",
+    segment_analysis: Annotated[bool, Form()] = True,
 ) -> dict:
     temp_path, _suffix = await _store_upload(file)
     try:

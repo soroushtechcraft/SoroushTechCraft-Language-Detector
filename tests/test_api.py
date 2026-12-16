@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import importlib
+
 import pytest
 
-fastapi = pytest.importorskip("fastapi")
-from fastapi.testclient import TestClient
+pytest.importorskip("fastapi")
+TestClient = importlib.import_module("fastapi.testclient").TestClient
 
 from language_detector import api
 

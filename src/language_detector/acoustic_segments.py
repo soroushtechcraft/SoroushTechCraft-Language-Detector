@@ -3,9 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-import torch
-import torchaudio
-
 from .voxlingua import _load_model
 
 
@@ -35,6 +32,14 @@ def detect_acoustic_language_segments(
         raise FileNotFoundError(f"Audio file does not exist: {path}")
     if window_seconds < min_window_seconds or hop_seconds <= 0:
         raise ValueError("Invalid acoustic window or hop duration.")
+
+    try:
+        import torch
+        import torchaudio
+    except ImportError as exc:
+        raise RuntimeError(
+            'Acoustic segmentation requires pip install -e ".[low-resource]"'
+        ) from exc
 
     waveform, sample_rate = torchaudio.load(str(path))
     if waveform.numel() == 0:

@@ -39,7 +39,7 @@ jobs:
           pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           pip install -e ".[desktop,low-resource,desktop-bundle]"
       - name: Build standalone desktop application
-        run: pyinstaller --noconfirm --clean --onefile --windowed --collect-all PySide6 --collect-all faster_whisper --collect-all ctranslate2 --collect-all torch --collect-all torchaudio --collect-all speechbrain --name SoroushTechCraft-Language-Detector desktop/main.py
+        run: pyinstaller --noconfirm --clean --onefile --windowed --collect-all PySide6 --collect-all faster_whisper --collect-all ctranslate2 --collect-all torch --collect-all torchaudio --collect-all torchcodec --collect-all speechbrain --name SoroushTechCraft-Language-Detector desktop/main.py
       - name: Smoke-test Windows executable
         if: runner.os == 'Windows'
         shell: pwsh
@@ -50,14 +50,30 @@ jobs:
         run: |
           choco install innosetup --yes --no-progress
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop/installer/windows.iss
+      - name: Install and smoke-test Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:TEMP "SoroushTechCraft-Language-Detector-Test"
+          $installer = Get-ChildItem dist/*Setup*.exe | Select-Object -First 1
+          & $installer.FullName /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$target"
+          & (Join-Path $target "SoroushTechCraft-Language-Detector.exe") --package-smoke-test
+          & (Join-Path $target "unins000.exe") /VERYSILENT
       - name: Smoke-test macOS executable
         if: runner.os == 'macOS'
         run: dist/SoroushTechCraft-Language-Detector --package-smoke-test
       - name: Build macOS disk image
         if: runner.os == 'macOS'
         run: |
-          pyinstaller --noconfirm --clean --windowed --collect-all PySide6 --collect-all faster_whisper --collect-all ctranslate2 --collect-all torch --collect-all torchaudio --collect-all speechbrain --name SoroushTechCraft-Language-Detector desktop/main.py
+          pyinstaller --noconfirm --clean --windowed --collect-all PySide6 --collect-all faster_whisper --collect-all ctranslate2 --collect-all torch --collect-all torchaudio --collect-all torchcodec --collect-all speechbrain --name SoroushTechCraft-Language-Detector desktop/main.py
           bash desktop/installer/build_macos_dmg.sh
+      - name: Mount and smoke-test macOS disk image
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p /tmp/stc-dmg
+          hdiutil attach dist/dmg/*.dmg -mountpoint /tmp/stc-dmg -nobrowse -readonly
+          "/tmp/stc-dmg/SoroushTechCraft-Language-Detector.app/Contents/MacOS/SoroushTechCraft-Language-Detector" --package-smoke-test
+          hdiutil detach /tmp/stc-dmg
       - name: Download pinned AppImage tooling
         if: runner.os == 'Linux'
         run: |
@@ -71,6 +87,7 @@ jobs:
         run: |
           chmod +x desktop/installer/build_linux_appimage.sh
           APPIMAGE_TOOL="$APPIMAGE_TOOL" bash desktop/installer/build_linux_appimage.sh
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/SoroushTechCraft-Language-Detector-Linux-0.3.0.AppImage --package-smoke-test
         env:
           APPIMAGE_TOOL: dist/appimagetool-x86_64.AppImage
           APPIMAGE_EXTRACT_AND_RUN: "1"

@@ -3,6 +3,7 @@
 ## Primary speech benchmark: Google FLEURS
 
 - Dataset: [google/fleurs](https://huggingface.co/datasets/google/fleurs)
+- Pinned revision: `70bb2e84b976b7e960aa89f1c648e09c59f894dd`
 - Coverage: 102 languages.
 - Content: parallel speech recordings based on 2,009 sentences per language.
 - Licence: CC-BY-4.0; preserve attribution and dataset citation.

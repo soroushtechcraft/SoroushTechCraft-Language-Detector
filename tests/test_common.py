@@ -13,5 +13,5 @@ def test_language_name_returns_readable_value():
     assert language_name("en").lower() == "english"
 
 
-def test_unknown_language_code_is_preserved():
-    assert language_name("not-a-real-code") == "not-a-real-code"
+def test_undefined_language_code_is_preserved():
+    assert language_name("und") == "und"

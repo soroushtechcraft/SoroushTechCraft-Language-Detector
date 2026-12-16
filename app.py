@@ -107,7 +107,10 @@ with speech_tab:
         "Analyze possible language changes between transcript segments",
         value=True,
         disabled=speech_engine.startswith("VoxLingua107"),
-        help="Uses FastText on each Whisper transcript segment; short segments may be undetermined.",
+        help=(
+            "Uses FastText on each Whisper transcript segment; "
+            "short segments may be undetermined."
+        ),
     )
     if audio_file is not None:
         st.audio(audio_file)
@@ -153,7 +156,9 @@ with speech_tab:
                     st.write(transcription or "No speech transcription was returned.")
                 st.caption(score_note)
                 if show_segments:
-                    with st.spinner("Checking transcript segments for possible language changes..."):
+                    with st.spinner(
+                        "Checking transcript segments for possible language changes..."
+                    ):
                         language_segments = detect_audio_segments(
                             temp_path, model_size=model_size
                         )

@@ -17,7 +17,7 @@ class AudioDetection:
     transcription: str
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=1)
 def _load_whisper_model(model_size: str):
     """Load and cache a faster-whisper model."""
     from faster_whisper import WhisperModel

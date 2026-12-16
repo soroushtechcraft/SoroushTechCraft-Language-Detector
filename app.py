@@ -103,15 +103,16 @@ with speech_tab:
         ["Whisper (transcription)", "VoxLingua107 (107-language classifier)"],
         help="VoxLingua107 is an optional additional speech model; install the low-resource extra.",
     )
-    show_segments = st.checkbox(
-        "Analyze possible language changes between transcript segments",
-        value=True,
-        disabled=speech_engine.startswith("VoxLingua107"),
-        help=(
-            "Uses FastText on each Whisper transcript segment; "
-            "short segments may be undetermined."
-        ),
-    )
+    show_segments = False
+    if speech_engine.startswith("Whisper"):
+        show_segments = st.checkbox(
+            "Analyze possible language changes between transcript segments",
+            value=True,
+            help=(
+                "Uses FastText on each Whisper transcript segment; "
+                "short segments may be undetermined."
+            ),
+        )
     if audio_file is not None:
         st.audio(audio_file)
         if st.button("Detect spoken language", type="primary", use_container_width=True):

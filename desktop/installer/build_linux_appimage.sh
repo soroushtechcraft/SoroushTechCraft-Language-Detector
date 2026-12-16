@@ -15,7 +15,6 @@ Categories=Utility;Education;
 Terminal=false
 EOF
 cp "$APPDIR/$APP_NAME.desktop" "$APPDIR/usr/share/applications/"
-ln -sf "$APP_NAME.desktop" "$APPDIR/$APP_NAME.desktop"
 cat > "$APPDIR/AppRun" <<EOF
 #!/usr/bin/env bash
 HERE="$(dirname "$(readlink -f "$0")")"

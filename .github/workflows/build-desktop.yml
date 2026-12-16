@@ -14,8 +14,6 @@ concurrency:
   cancel-in-progress: true
 
 
-  contents: write
-
 jobs:
   build:
     strategy:
@@ -50,7 +48,7 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup --yes --no-progress
-          & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" desktop/installer/windows.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop/installer/windows.iss
       - name: Smoke-test macOS executable
         if: runner.os == 'macOS'
         run: dist/SoroushTechCraft-Language-Detector --package-smoke-test
@@ -86,7 +84,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: desktop-macos
-          path: dist/*.dmg
+          path: dist/dmg/*.dmg
       - name: Upload Linux package
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v4
@@ -99,5 +97,5 @@ jobs:
         with:
           files: |
             dist/*Setup*.exe
-            dist/*.dmg
+            dist/dmg/*.dmg
             dist/*.AppImage

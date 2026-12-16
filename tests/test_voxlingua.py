@@ -10,6 +10,9 @@ def test_voxlingua_normalizes_label_and_score(tmp_path, monkeypatch):
     audio = tmp_path / "speech.wav"
     audio.write_bytes(b"audio")
 
+    class FakeSamples(list):
+        ndim = 1
+
     class FakeTensor:
         def unsqueeze(self, _dimension):
             return self
@@ -20,7 +23,7 @@ def test_voxlingua_normalizes_label_and_score(tmp_path, monkeypatch):
 
     fake_numpy = SimpleNamespace(ascontiguousarray=lambda value: value)
     fake_soundfile = SimpleNamespace(
-        read=lambda *_args, **_kwargs: ([0.0, 0.1], 16_000)
+        read=lambda *_args, **_kwargs: (FakeSamples([0.0, 0.1]), 16_000)
     )
     fake_torch = SimpleNamespace(
         from_numpy=lambda _value: FakeTensor(),

@@ -148,6 +148,9 @@ class DetectorWindow(QMainWindow):
 
 
 def main() -> None:
+    if "--package-smoke-test" in sys.argv:
+        print("Desktop package imports completed successfully.")
+        return
     app = QApplication(sys.argv)
     window = DetectorWindow()
     window.show()

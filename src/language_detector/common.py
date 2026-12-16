@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 def language_name(code: str) -> str:
     """Return a human-readable English language name for an ISO-like code."""
     try:

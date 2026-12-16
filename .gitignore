@@ -13,3 +13,10 @@ models/
 *.download
 .DS_Store
 Thumbs.db
+
+# Downloaded datasets, local predictions, and benchmark outputs
+data/
+reports/
+dist/
+build/
+*.AppImage

@@ -29,6 +29,7 @@ A checked implementation item means code and automated tests exist. It does **no
 ## Milestone D — Broader and low-resource language coverage
 
 - [x] Add machine-readable model coverage metadata.
+- [x] Add optional SpeechBrain VoxLingua107 ECAPA-TDNN speech model (107 documented language classes) as an independent utterance-level engine.
 - [x] Document that FastText's 176 labels and Whisper's speech coverage are different inventories.
 - [x] Add a reproducible procedure for selecting and evaluating low-resource language datasets.
 - [ ] Add a verified per-language inventory from authoritative model artefacts.

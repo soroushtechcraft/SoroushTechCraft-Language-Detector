@@ -7,6 +7,7 @@ def test_fleurs_parquet_config_and_split_discovery():
         "fa_ir/validation-00000-of-00001.parquet",
         "fa_ir/test-00000-of-00001.parquet",
         "en_us/test-00000-of-00001.parquet",
+        "all/test-00000-of-00001.parquet",
         "README.md",
     ]
 

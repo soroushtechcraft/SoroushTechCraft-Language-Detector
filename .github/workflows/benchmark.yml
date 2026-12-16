@@ -12,7 +12,7 @@ on:
       per_split:
         description: "Maximum samples per language and split"
         required: true
-        default: "20"
+        default: "100"
       whisper_size:
         description: "Whisper model size"
         required: true
@@ -43,7 +43,7 @@ jobs:
       - name: Prepare FLEURS validation and test subsets
         env:
           FLEURS_LANGUAGES: ${{ inputs.languages || 'fa_ir en_us am_et ha_ng' }}
-          FLEURS_PER_SPLIT: ${{ inputs.per_split || '20' }}
+          FLEURS_PER_SPLIT: ${{ inputs.per_split || '100' }}
         run: |
           python evaluation/prepare_fleurs.py \
             --languages $FLEURS_LANGUAGES \

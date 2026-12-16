@@ -73,7 +73,11 @@ def main() -> None:
     for label in labels:
         support = sum(count for (actual, _), count in confusion.items() if actual == label)
         tp = confusion[(label, label)]
-        predicted_count = sum(count for (_, predicted), count in confusion.items() if predicted == label)
+        predicted_count = sum(
+            count
+            for (_, predicted), count in confusion.items()
+            if predicted == label
+        )
         recall = tp / support if support else 0.0
         precision = tp / predicted_count if predicted_count else 0.0
         recalls[label] = recall

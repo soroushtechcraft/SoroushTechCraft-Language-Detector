@@ -44,13 +44,18 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --windowed --name SoroushTechCraft-Language-Detector desktop/main.py
           bash desktop/installer/build_macos_dmg.sh
+      - name: Download pinned AppImage tooling
+        if: runner.os == 'Linux'
+        run: |
+          curl -L --fail --retry 3 "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage" -o dist/appimagetool-x86_64.AppImage
+          chmod +x dist/appimagetool-x86_64.AppImage
       - name: Build Linux AppImage
         if: runner.os == 'Linux'
         run: |
           chmod +x desktop/installer/build_linux_appimage.sh
           APPIMAGE_TOOL="$APPIMAGE_TOOL" bash desktop/installer/build_linux_appimage.sh
         env:
-          APPIMAGE_TOOL: ""
+          APPIMAGE_TOOL: dist/appimagetool-x86_64.AppImage
       - name: Upload Windows installer
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4

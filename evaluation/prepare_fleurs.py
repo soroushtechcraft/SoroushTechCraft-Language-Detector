@@ -21,7 +21,9 @@ def available_configs(repo_files: list[str]) -> list[str]:
     return sorted({
         path.split("/", maxsplit=1)[0]
         for path in repo_files
-        if "/" in path and path.endswith(".parquet")
+        if "/" in path
+        and path.split("/", maxsplit=1)[0] != "all"
+        and path.endswith(".parquet")
     })
 
 

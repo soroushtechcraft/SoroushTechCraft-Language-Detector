@@ -1,4 +1,4 @@
-from evaluation.compare_models import metrics
+from evaluation.compare_models import exact_mcnemar, metrics
 
 
 def test_metrics_reports_accuracy_and_language_recall():
@@ -13,9 +13,6 @@ def test_metrics_reports_accuracy_and_language_recall():
     assert result["accuracy"] == 2 / 3
     assert result["per_language_recall"] == {"fa": 0.5, "en": 1.0}
     assert len(result["accuracy_95pct_bootstrap_ci"]) == 2
-
-
-from evaluation.compare_models import exact_mcnemar
 
 
 def test_exact_mcnemar_uses_paired_samples():

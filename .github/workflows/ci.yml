@@ -47,6 +47,7 @@ jobs:
       - name: Verify API imports and OpenAPI schema
         run: |
           python -c "from language_detector.api import app; assert app.title; print(app.title)"
+          pytest tests/test_api.py
           python -m compileall -q app.py src desktop evaluation
 
   application-smoke:

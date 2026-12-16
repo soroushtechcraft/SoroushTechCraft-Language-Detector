@@ -67,7 +67,7 @@ def main() -> None:
                 speaker = str(item.get("speaker_id", "unknown"))
                 text = str(item.get("transcription", "")).strip()
                 digest = hashlib.sha256(
-                    f"{config}:{split}:{index}:{speaker}:{text}".encode("utf-8")
+                    f"{config}:{split}:{index}:{speaker}:{text}".encode()
                 ).hexdigest()[:16]
                 relative = Path(safe_name(config)) / split / f"{digest}.wav"
                 destination = args.output / relative

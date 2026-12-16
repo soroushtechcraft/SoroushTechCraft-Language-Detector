@@ -164,7 +164,7 @@ with text_tab:
                     "FastText scores are model scores, not calibrated probabilities "
                     "or guarantees of correctness."
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - surface backend errors in the UI
                 st.error(f"Text detection failed: {exc}")
 
 with about_tab:

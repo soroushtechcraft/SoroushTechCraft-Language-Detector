@@ -48,7 +48,14 @@ def main() -> None:
         except Exception as exc:  # noqa: BLE001
             whisper_error = f"{type(exc).__name__}: {exc}"
         whisper_latency = time.perf_counter() - whisper_started
-        jobs.append(("whisper", whisper_result.language if whisper_result else "", whisper_latency, whisper_error))
+        jobs.append(
+            (
+                "whisper",
+                whisper_result.language if whisper_result else "",
+                whisper_latency,
+                whisper_error,
+            )
+        )
 
         if row.get("reference_text"):
             started = time.perf_counter()
@@ -57,12 +64,21 @@ def main() -> None:
                 error = ""
             except Exception as exc:  # noqa: BLE001
                 prediction, error = "", f"{type(exc).__name__}: {exc}"
-            jobs.append(("fasttext_reference_transcript", prediction, time.perf_counter() - started, error))
+            jobs.append(
+                (
+                    "fasttext_reference_transcript",
+                    prediction,
+                    time.perf_counter() - started,
+                    error,
+                )
+            )
 
         if whisper_result and whisper_result.transcription.strip():
             started = time.perf_counter()
             try:
-                prediction = detect_text_languages(whisper_result.transcription, top_k=1)[0].language
+                prediction = detect_text_languages(
+                    whisper_result.transcription, top_k=1
+                )[0].language
                 error = ""
             except Exception as exc:  # noqa: BLE001
                 prediction, error = "", f"{type(exc).__name__}: {exc}"

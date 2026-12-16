@@ -35,6 +35,16 @@ desktop = [
 low-resource = [
   "speechbrain>=1.0.0",
   "torchaudio>=2.0.0",
+  "soundfile>=0.12.1",
+]
+desktop-bundle = [
+  "pyinstaller>=6.10.0",
+]
+evaluation = [
+  "datasets[audio]>=3.0.0",
+  "soundfile>=0.12.1",
+  "scikit-learn>=1.5.0",
+  "numpy>=1.26.0",
 ]
 dev = [
   "pytest>=8.0.0",

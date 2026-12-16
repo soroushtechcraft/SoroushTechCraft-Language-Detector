@@ -103,8 +103,16 @@ def main() -> None:
     for (split, model), group in sorted(groups.items()):
         report["by_split_and_model"].setdefault(split, {})[model] = metrics(group)
 
+    comparable_audio_models = {
+        "whisper",
+        "voxlingua107",
+        "fasttext_on_whisper_transcript",
+    }
     for split in sorted({key[0] for key in groups}):
-        models = sorted(model for current_split, model in groups if current_split == split)
+        models = sorted(
+            model for current_split, model in groups
+            if current_split == split and model in comparable_audio_models
+        )
         comparisons = []
         for model_a, model_b in combinations(models, 2):
             comparison = exact_mcnemar(groups[(split, model_a)], groups[(split, model_b)])
@@ -113,7 +121,11 @@ def main() -> None:
         holm_adjust(comparisons)
         report["paired_tests"][split] = comparisons
 
-    dev = report["by_split_and_model"].get("validation", {})
+    dev = {
+        name: result
+        for name, result in report["by_split_and_model"].get("validation", {}).items()
+        if name in comparable_audio_models
+    }
     if dev:
         global_best = max(
             dev,
@@ -121,7 +133,11 @@ def main() -> None:
         )
         report["selected_by_dev_macro_f1"] = {
             "global_model": global_best,
-            "note": "Model selection uses validation only. Test is a final untouched estimate.",
+            "note": (
+                "Audio-task model selection uses validation only. "
+                "FastText on reference transcripts is a text-only diagnostic and is excluded. "
+                "Test is a final untouched estimate."
+            ),
         }
         language_best = {}
         languages = sorted({r["gold"] for r in groups[("validation", global_best)]})

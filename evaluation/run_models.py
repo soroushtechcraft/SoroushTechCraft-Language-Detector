@@ -38,33 +38,56 @@ def main() -> None:
         if not audio.is_absolute():
             audio = Path.cwd() / audio
         jobs = []
-        jobs.append(("whisper", lambda p=audio: detect_audio_language(p, args.whisper_size).language))
+        whisper_started = time.perf_counter()
+        whisper_error = ""
+        whisper_result = None
+        try:
+            whisper_result = detect_audio_language(audio, args.whisper_size)
+        except Exception as exc:  # noqa: BLE001
+            whisper_error = f"{type(exc).__name__}: {exc}"
+        whisper_latency = time.perf_counter() - whisper_started
+        jobs.append(("whisper", whisper_result.language if whisper_result else "", whisper_latency, whisper_error))
+
         if row.get("reference_text"):
-            jobs.append((
-                "fasttext_reference_transcript",
-                lambda text=row["reference_text"]: detect_text_languages(text, top_k=1)[0].language,
-            ))
-        if not args.skip_voxlingua:
-            jobs.append((
-                "voxlingua107",
-                lambda p=audio: detect_audio_language_voxlingua(p).language,
-            ))
-        for model_name, infer in jobs:
             started = time.perf_counter()
-            error = ""
-            predicted = ""
             try:
-                predicted = str(infer())
+                prediction = detect_text_languages(row["reference_text"], top_k=1)[0].language
+                error = ""
             except Exception as exc:  # noqa: BLE001
-                error = f"{type(exc).__name__}: {exc}"
-            latency = time.perf_counter() - started
+                prediction, error = "", f"{type(exc).__name__}: {exc}"
+            jobs.append(("fasttext_reference_transcript", prediction, time.perf_counter() - started, error))
+
+        if whisper_result and whisper_result.transcription.strip():
+            started = time.perf_counter()
+            try:
+                prediction = detect_text_languages(whisper_result.transcription, top_k=1)[0].language
+                error = ""
+            except Exception as exc:  # noqa: BLE001
+                prediction, error = "", f"{type(exc).__name__}: {exc}"
+            jobs.append((
+                "fasttext_on_whisper_transcript",
+                prediction,
+                time.perf_counter() - started,
+                error,
+            ))
+
+        if not args.skip_voxlingua:
+            started = time.perf_counter()
+            try:
+                prediction = detect_audio_language_voxlingua(audio).language
+                error = ""
+            except Exception as exc:  # noqa: BLE001
+                prediction, error = "", f"{type(exc).__name__}: {exc}"
+            jobs.append(("voxlingua107", prediction, time.perf_counter() - started, error))
+
+        for model_name, prediction, latency, error in jobs:
             output_rows.append({
                 "sample_id": row["sample_id"],
                 "gold": row["gold"],
                 "split": row["split"],
                 "speaker_id": row.get("speaker_id", ""),
                 "model": model_name,
-                "predicted": predicted,
+                "predicted": prediction,
                 "score": "",
                 "latency_seconds": round(latency, 6),
                 "error": error,
@@ -84,6 +107,9 @@ def main() -> None:
         "samples": len(rows),
         "predictions": len(output_rows),
         "errors": sum(bool(item["error"]) for item in output_rows),
+        "fasttext_reference_note": (
+            "Reference transcript is an upper-bound text-only comparison, not an audio model."
+        ),
     }
     args.output.with_suffix(".metadata.json").write_text(
         json.dumps(metadata, indent=2), encoding="utf-8"

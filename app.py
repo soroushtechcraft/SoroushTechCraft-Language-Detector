@@ -1,0 +1,190 @@
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+
+import streamlit as st
+
+from src.language_detector.audio import detect_audio_language
+from src.language_detector.common import language_name
+from src.language_detector.text import detect_text_languages
+
+st.set_page_config(
+    page_title="SoroushTechCraft Language Detector",
+    page_icon="🌐",
+    layout="wide",
+)
+
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background:
+          radial-gradient(ellipse at 10% 0%, rgba(0, 255, 102, .10), transparent 38%),
+          linear-gradient(145deg, #070b09 0%, #101914 55%, #070b09 100%);
+    }
+    [data-testid="stHeader"] { background: rgba(0,0,0,0); }
+    .hero {
+        padding: 1.5rem 1.7rem;
+        border: 1px solid rgba(0,255,102,.28);
+        border-radius: 18px;
+        background: linear-gradient(120deg, rgba(0,255,102,.10), rgba(15,25,20,.75));
+        margin-bottom: 1.3rem;
+    }
+    .hero h1 { color: #eafff1; margin: 0; letter-spacing: .02em; }
+    .hero p { color: #a9c5b3; margin-bottom: 0; }
+    .result {
+        padding: 1.2rem;
+        border: 1px solid rgba(0,255,102,.3);
+        border-radius: 14px;
+        background: rgba(0,255,102,.055);
+    }
+    .muted { color: #9eb4a5; font-size: .9rem; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    """
+    <div class="hero">
+      <p> SOROUSH TECH CRAFT · MULTILINGUAL AI </p>
+      <h1>🌐 LANGUAGE DETECTOR</h1>
+      <p>Speech-first language identification, with an additional text detection engine.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+with st.sidebar:
+    st.title("Settings")
+    model_size = st.selectbox(
+        "Speech model",
+        ["tiny", "base", "small", "medium", "large-v3"],
+        index=["tiny", "base", "small", "medium", "large-v3"].index(
+            os.getenv("WHISPER_MODEL_SIZE", "small")
+            if os.getenv("WHISPER_MODEL_SIZE", "small") in
+            ["tiny", "base", "small", "medium", "large-v3"] else "small"
+        ),
+        help="Larger models generally need more memory and processing time.",
+    )
+    st.caption("Speech recognition runs locally after the model has been downloaded.")
+    st.divider()
+    st.caption("SoroushTechCraft · Open-source Python project")
+
+speech_tab, text_tab, about_tab = st.tabs(
+    ["🎙️ Speech detection · Primary", "⌨️ Text detection", "ℹ️ About"]
+)
+
+with speech_tab:
+    st.subheader("Detect language from speech")
+    st.write("Record a sample with your browser microphone or upload an audio file.")
+
+    audio_source = st.radio(
+        "Audio source",
+        ["Record with microphone", "Upload audio file"],
+        horizontal=True,
+    )
+    audio_file = None
+    if audio_source == "Record with microphone":
+        audio_file = st.audio_input("Record a short speech sample")
+    else:
+        audio_file = st.file_uploader(
+            "Choose an audio file",
+            type=["wav", "mp3", "m4a", "ogg", "flac", "aac", "mp4", "webm"],
+        )
+
+    if audio_file is not None:
+        st.audio(audio_file)
+        if st.button("Detect spoken language", type="primary", use_container_width=True):
+            suffix = Path(audio_file.name or "recording.wav").suffix or ".wav"
+            temp_path: str | None = None
+            try:
+                with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
+                    temp.write(audio_file.getvalue())
+                    temp_path = temp.name
+
+                with st.spinner("Analyzing speech. The first run may download the model..."):
+                    result = detect_audio_language(temp_path, model_size=model_size)
+
+                st.markdown('<div class="result">', unsafe_allow_html=True)
+                st.success("Speech language detected")
+                col1, col2 = st.columns(2)
+                col1.metric("Language", language_name(result.language))
+                col2.metric("Language code", result.language.upper())
+                st.metric("Model confidence", f"{result.probability:.1%}")
+                st.markdown("</div>", unsafe_allow_html=True)
+
+                st.subheader("Recognized speech")
+                st.write(result.transcription or "No speech transcription was returned.")
+                st.caption(
+                    "Confidence is the speech model's language probability, "
+                    "not a guarantee that the prediction is correct."
+                )
+            except Exception as exc:
+                st.error(f"Audio detection failed: {exc}")
+                st.info(
+                    "Check your internet connection for the first model download, "
+                    "and verify that the audio format is supported."
+                )
+            finally:
+                if temp_path and os.path.exists(temp_path):
+                    os.unlink(temp_path)
+    else:
+        st.info("Record or upload audio to begin. Clear speech samples usually work best.")
+
+with text_tab:
+    st.subheader("Detect language from written text")
+    st.write("Enter a sentence or paragraph. Longer samples generally improve reliability.")
+    text_value = st.text_area(
+        "Text to analyze",
+        height=180,
+        placeholder="Type or paste text in any supported language...",
+    )
+    top_k = st.slider("Number of candidate languages", 1, 10, 5)
+    if st.button("Detect text language", type="primary", use_container_width=True):
+        if len(text_value.strip()) < 3:
+            st.warning("Enter at least a few characters.")
+        else:
+            try:
+                with st.spinner("Loading language identification model..."):
+                    predictions = detect_text_languages(text_value, top_k=top_k)
+                best = predictions[0]
+                st.success(f"Most likely language: {language_name(best.language)}")
+                st.metric("Language code", best.language.upper())
+                st.subheader("Candidate languages")
+                for item in predictions:
+                    st.write(
+                        f"**{language_name(item.language)}** · "
+                        f"`{item.language}` · {item.probability:.1%}"
+                    )
+                    st.progress(min(max(item.probability, 0.0), 1.0))
+                st.caption(
+                    "FastText scores are model scores, not calibrated probabilities "
+                    "or guarantees of correctness."
+                )
+            except Exception as exc:
+                st.error(f"Text detection failed: {exc}")
+
+with about_tab:
+    st.subheader("About this project")
+    st.markdown(
+        """
+        **Speech is the primary feature.** The audio engine uses faster-whisper
+        (Whisper) to identify the language of speech and produce a transcription.
+
+        The independent text engine uses the FastText language-identification
+        model with 176 language labels.
+
+        **Important:** no single model guarantees recognition of every language
+        in the world. Accuracy varies across languages, dialects, recording
+        quality, short samples, and mixed-language input.
+        """
+    )
+    st.markdown(
+        "[GitHub repository](https://github.com/soroushtechcraft/SoroushTechCraft-Language-Detector)"
+    )
+
+st.divider()
+st.caption("Built with Python · faster-whisper · FastText · Streamlit")

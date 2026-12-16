@@ -29,7 +29,8 @@ def calculate(rows: list[tuple[str, str]]) -> dict:
     for label in labels:
         precision = true_positive[label] / predicted_count[label] if predicted_count[label] else 0.0
         recall = recalls.get(label, 0.0)
-        f1_values.append(2 * precision * recall / (precision + recall) if precision + recall else 0.0)
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        f1_values.append(f1)
     confusion = Counter((gold, pred) for gold, pred in rows if gold != pred)
     return {
         "samples": len(rows),

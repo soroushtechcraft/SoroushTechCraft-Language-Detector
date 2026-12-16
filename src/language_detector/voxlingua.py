@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-import os
-
 from dataclasses import dataclass
 from functools import lru_cache
+from os import getenv
 from pathlib import Path
 
 
 MODEL_SOURCE = "speechbrain/lang-id-voxlingua107-ecapa"
-MODEL_DIR = Path(os.getenv("VOXLINGUA_MODEL_DIR", "models/voxlingua107"))
+MODEL_DIR = Path(getenv("VOXLINGUA_MODEL_DIR", "models/voxlingua107"))
 
 
 @dataclass(frozen=True)

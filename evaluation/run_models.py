@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import platform
 import time
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from language_detector.audio import detect_audio_language
@@ -99,8 +101,26 @@ def main() -> None:
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         writer.writerows(output_rows)
+    package_versions = {}
+    for package in ("faster-whisper", "fasttext-wheel", "speechbrain", "torch", "torchaudio"):
+        try:
+            package_versions[package] = version(package)
+        except PackageNotFoundError:
+            package_versions[package] = None
+    try:
+        import torch
+
+        cuda_available = torch.cuda.is_available()
+        gpu_name = torch.cuda.get_device_name(0) if cuda_available else None
+    except ImportError:
+        cuda_available, gpu_name = False, None
     metadata = {
         "python": platform.python_version(),
+        "processor": platform.processor(),
+        "cpu_count": os.cpu_count(),
+        "cuda_available": cuda_available,
+        "gpu_name": gpu_name,
+        "package_versions": package_versions,
         "platform": platform.platform(),
         "whisper_size": args.whisper_size,
         "manifest": str(args.manifest),

@@ -6,8 +6,7 @@ import pytest
 
 pytest.importorskip("fastapi")
 TestClient = importlib.import_module("fastapi.testclient").TestClient
-
-from language_detector import api
+api = importlib.import_module("language_detector.api")
 
 
 def test_health_endpoint():

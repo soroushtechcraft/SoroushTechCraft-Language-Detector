@@ -4,6 +4,7 @@ import os
 from dataclasses import dataclass
 from functools import lru_cache
 
+
 @dataclass(frozen=True)
 class AudioDetection:
     language: str

@@ -12,11 +12,6 @@ import hashlib
 import re
 from pathlib import Path
 
-import soundfile as sf
-from datasets import Audio, load_dataset
-from huggingface_hub import hf_hub_download, list_repo_files
-
-
 def safe_name(value: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "_", value)
 
@@ -52,6 +47,10 @@ def main() -> None:
     args = parser.parse_args()
     if args.per_split < 1:
         parser.error("--per-split must be positive")
+
+    import soundfile as sf
+    from datasets import Audio, load_dataset
+    from huggingface_hub import hf_hub_download, list_repo_files
 
     repo_files = list_repo_files(
         "google/fleurs", repo_type="dataset", revision=args.revision

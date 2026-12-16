@@ -28,7 +28,7 @@ def main() -> None:
     parser.add_argument("--splits", nargs="+", default=["validation", "test"])
     parser.add_argument(
         "--revision",
-        default="36545a982ce95588f2fedbbaa28ea9a6a76e417d",
+        default="70bb2e84b976b7e960aa89f1c648e09c59f894dd",
         help="Pinned Hugging Face dataset revision.",
     )
     parser.add_argument("--seed", type=int, default=17)

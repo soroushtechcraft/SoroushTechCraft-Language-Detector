@@ -26,12 +26,17 @@ def main() -> None:
     parser.add_argument("--languages", nargs="*", help="FLEURS config names; default: all")
     parser.add_argument("--per-split", type=int, default=200)
     parser.add_argument("--splits", nargs="+", default=["validation", "test"])
+    parser.add_argument(
+        "--revision",
+        default="36545a982ce95588f2fedbbaa28ea9a6a76e417d",
+        help="Pinned Hugging Face dataset revision.",
+    )
     parser.add_argument("--seed", type=int, default=17)
     args = parser.parse_args()
     if args.per_split < 1:
         parser.error("--per-split must be positive")
 
-    configs = get_dataset_config_names("google/fleurs")
+    configs = get_dataset_config_names("google/fleurs", revision=args.revision)
     selected = args.languages or configs
     unknown = sorted(set(selected) - set(configs))
     if unknown:
@@ -48,7 +53,9 @@ def main() -> None:
     for config in selected:
         language = config.split("_", maxsplit=1)[0].lower()
         for split in args.splits:
-            dataset = load_dataset("google/fleurs", config, split=split)
+            dataset = load_dataset(
+                "google/fleurs", config, split=split, revision=args.revision
+            )
             # Deterministic bounded selection; upstream validation/test speakers
             # are separate from train speakers.
             if len(dataset) > args.per_split:
@@ -75,7 +82,7 @@ def main() -> None:
                     "speaker_id": speaker,
                     "dataset": "google/fleurs",
                     "dataset_config": config,
-                    "dataset_version": "main (pin dataset revision before publication)",
+                    "dataset_version": args.revision,
                     "license": "CC-BY-4.0",
                     "duration_seconds": round(len(array) / rate, 4),
                     "sample_rate": rate,

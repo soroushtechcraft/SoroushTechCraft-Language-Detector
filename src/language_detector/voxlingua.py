@@ -5,7 +5,6 @@ from functools import lru_cache
 from os import getenv
 from pathlib import Path
 
-
 MODEL_SOURCE = "speechbrain/lang-id-voxlingua107-ecapa"
 MODEL_DIR = Path(getenv("VOXLINGUA_MODEL_DIR", "models/voxlingua107"))
 
@@ -27,7 +26,7 @@ def _load_model():
             'VoxLingua107 requires the optional dependencies: pip install -e ".[low-resource]"'
         ) from exc
 
-    device = os.getenv("VOXLINGUA_DEVICE", "cpu")
+    device = getenv("VOXLINGUA_DEVICE", "cpu")
     return EncoderClassifier.from_hparams(
         source=MODEL_SOURCE,
         savedir=str(MODEL_DIR),

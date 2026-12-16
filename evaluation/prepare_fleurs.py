@@ -17,21 +17,30 @@ def safe_name(value: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "_", value)
 
 
+def config_from_parquet_path(path: str) -> str | None:
+    parts = path.split("/")
+    if len(parts) == 3 and parts[0] == "parquet-data":
+        return parts[1]
+    if len(parts) == 2:
+        return parts[0]
+    return None
+
+
 def available_configs(repo_files: list[str]) -> list[str]:
     return sorted({
-        path.split("/", maxsplit=1)[0]
+        config
         for path in repo_files
-        if "/" in path
-        and path.split("/", maxsplit=1)[0] != "all"
-        and path.endswith(".parquet")
+        if path.endswith(".parquet")
+        and (config := config_from_parquet_path(path)) is not None
+        and config != "all"
     })
 
 
 def split_parquet_files(repo_files: list[str], config: str, split: str) -> list[str]:
-    prefix = f"{config}/{split}-"
+    prefixes = (f"parquet-data/{config}/{split}-", f"{config}/{split}-")
     return sorted(
         path for path in repo_files
-        if path.startswith(prefix) and path.endswith(".parquet")
+        if path.startswith(prefixes) and path.endswith(".parquet")
     )
 
 

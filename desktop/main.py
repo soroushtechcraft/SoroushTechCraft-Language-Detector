@@ -14,8 +14,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from language_detector.audio import detect_audio_language
 from language_detector.acoustic_segments import detect_acoustic_language_segments
+from language_detector.audio import detect_audio_language
 from language_detector.common import language_name
 from language_detector.segments import detect_audio_segments
 from language_detector.text import detect_text_languages

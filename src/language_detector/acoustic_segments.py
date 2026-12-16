@@ -34,6 +34,8 @@ def detect_acoustic_language_segments(
         raise ValueError("Invalid acoustic window or hop duration.")
 
     try:
+        import numpy as np
+        import soundfile as sf
         import torch
         import torchaudio
     except ImportError as exc:
@@ -41,12 +43,16 @@ def detect_acoustic_language_segments(
             'Acoustic segmentation requires pip install -e ".[low-resource]"'
         ) from exc
 
-    waveform, sample_rate = torchaudio.load(str(path))
-    if waveform.numel() == 0:
+    audio, sample_rate = sf.read(path, dtype="float32")
+    if audio.size == 0:
         raise ValueError("Audio file contains no samples.")
-    waveform = waveform.mean(dim=0, keepdim=True)
+    if audio.ndim == 2:
+        audio = audio.mean(axis=1)
+    waveform = torch.from_numpy(np.ascontiguousarray(audio)).unsqueeze(0)
     if sample_rate != 16_000:
-        waveform = torchaudio.functional.resample(waveform, sample_rate, 16_000)
+        waveform = torchaudio.functional.resample(
+            waveform, orig_freq=sample_rate, new_freq=16_000
+        )
 
     samples = waveform.squeeze(0)
     total_seconds = samples.numel() / 16_000

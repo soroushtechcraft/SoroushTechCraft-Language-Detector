@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   benchmark:
     runs-on: ubuntu-latest
@@ -37,8 +41,8 @@ jobs:
           pip install -e ".[app,low-resource,evaluation,dev]"
       - name: Prepare FLEURS validation and test subsets
         env:
-          FLEURS_LANGUAGES: ${{ inputs.languages }}
-          FLEURS_PER_SPLIT: ${{ inputs.per_split }}
+          FLEURS_LANGUAGES: ${{ inputs.languages || 'fa_ir en_us am_et ha_ng' }}
+          FLEURS_PER_SPLIT: ${{ inputs.per_split || '20' }}
         run: |
           python evaluation/prepare_fleurs.py \
             --languages $FLEURS_LANGUAGES \
@@ -46,7 +50,7 @@ jobs:
             --splits validation test
       - name: Run Whisper, FastText and VoxLingua107
         env:
-          WHISPER_SIZE: ${{ inputs.whisper_size }}
+          WHISPER_SIZE: ${{ inputs.whisper_size || 'small' }}
           WHISPER_DEVICE: cpu
           WHISPER_COMPUTE_TYPE: int8
           VOXLINGUA_DEVICE: cpu
@@ -58,7 +62,7 @@ jobs:
         run: python evaluation/compare_models.py reports/predictions.csv --output reports/comparison.json
       - name: Build controlled mixed-language test clips
         env:
-          FLEURS_LANGUAGES: ${{ inputs.languages }}
+          FLEURS_LANGUAGES: ${{ inputs.languages || 'fa_ir en_us am_et ha_ng' }}
         run: |
           python evaluation/create_mixed_audio.py data/fleurs/manifest.csv \
             --languages $FLEURS_LANGUAGES \

@@ -26,6 +26,17 @@ MODEL_COVERAGE = {
             "recording quality, and domain. Validate per language."
         ),
     },
+    "low_resource_speech": {
+        "model": "SpeechBrain VoxLingua107 ECAPA-TDNN",
+        "label_count": 107,
+        "model_card": "https://huggingface.co/speechbrain/lang-id-voxlingua107-ecapa",
+        "license": "Apache-2.0",
+        "notes": (
+            "Independent closed-set utterance classifier. Coverage is not "
+            "equivalent to equal accuracy; low-resource performance requires "
+            "language-specific validation."
+        ),
+    },
 }
 
 

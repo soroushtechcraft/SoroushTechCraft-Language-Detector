@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Run real model inference on a FLEURS-style labelled manifest."""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import platform
+import time
+from pathlib import Path
+
+from language_detector.audio import detect_audio_language
+from language_detector.text import detect_text_languages
+from language_detector.voxlingua import detect_audio_language_voxlingua
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("--output", type=Path, default=Path("reports/predictions.csv"))
+    parser.add_argument("--limit", type=int, help="Optional smoke-test cap")
+    parser.add_argument("--whisper-size", default="small")
+    parser.add_argument("--skip-voxlingua", action="store_true")
+    args = parser.parse_args()
+
+    with args.manifest.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    if args.limit:
+        rows = rows[: args.limit]
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    fields = [
+        "sample_id", "gold", "split", "speaker_id", "model",
+        "predicted", "score", "latency_seconds", "error",
+    ]
+    output_rows: list[dict[str, str | float]] = []
+    for index, row in enumerate(rows, start=1):
+        audio = Path(row["audio_path"])
+        if not audio.is_absolute():
+            audio = Path.cwd() / audio
+        jobs = []
+        jobs.append(("whisper", lambda p=audio: detect_audio_language(p, args.whisper_size).language))
+        if row.get("reference_text"):
+            jobs.append((
+                "fasttext_reference_transcript",
+                lambda text=row["reference_text"]: detect_text_languages(text, top_k=1)[0].language,
+            ))
+        if not args.skip_voxlingua:
+            jobs.append((
+                "voxlingua107",
+                lambda p=audio: detect_audio_language_voxlingua(p).language,
+            ))
+        for model_name, infer in jobs:
+            started = time.perf_counter()
+            error = ""
+            predicted = ""
+            try:
+                predicted = str(infer())
+            except Exception as exc:  # noqa: BLE001
+                error = f"{type(exc).__name__}: {exc}"
+            latency = time.perf_counter() - started
+            output_rows.append({
+                "sample_id": row["sample_id"],
+                "gold": row["gold"],
+                "split": row["split"],
+                "speaker_id": row.get("speaker_id", ""),
+                "model": model_name,
+                "predicted": predicted,
+                "score": "",
+                "latency_seconds": round(latency, 6),
+                "error": error,
+            })
+        if index % 10 == 0:
+            print(f"Processed {index}/{len(rows)} manifest samples")
+
+    with args.output.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(output_rows)
+    metadata = {
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "whisper_size": args.whisper_size,
+        "manifest": str(args.manifest),
+        "samples": len(rows),
+        "predictions": len(output_rows),
+        "errors": sum(bool(item["error"]) for item in output_rows),
+    }
+    args.output.with_suffix(".metadata.json").write_text(
+        json.dumps(metadata, indent=2), encoding="utf-8"
+    )
+    print(json.dumps(metadata, indent=2))
+
+
+if __name__ == "__main__":
+    main()

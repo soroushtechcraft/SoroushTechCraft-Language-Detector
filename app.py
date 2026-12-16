@@ -8,7 +8,9 @@ import streamlit as st
 
 from language_detector.audio import detect_audio_language
 from language_detector.common import language_name
+from language_detector.segments import detect_audio_segments
 from language_detector.text import detect_text_languages
+from language_detector.voxlingua import detect_audio_language_voxlingua
 
 st.set_page_config(
     page_title="SoroushTechCraft Language Detector",
@@ -96,6 +98,21 @@ with speech_tab:
             type=["wav", "mp3", "m4a", "ogg", "flac", "aac", "mp4", "webm"],
         )
 
+    speech_engine = st.selectbox(
+        "Speech language engine",
+        ["Whisper (transcription)", "VoxLingua107 (107-language classifier)"],
+        help="VoxLingua107 is an optional additional speech model; install the low-resource extra.",
+    )
+    show_segments = False
+    if speech_engine.startswith("Whisper"):
+        show_segments = st.checkbox(
+            "Analyze possible language changes between transcript segments",
+            value=True,
+            help=(
+                "Uses FastText on each Whisper transcript segment; "
+                "short segments may be undetermined."
+            ),
+        )
     if audio_file is not None:
         st.audio(audio_file)
         if st.button("Detect spoken language", type="primary", use_container_width=True):
@@ -108,22 +125,67 @@ with speech_tab:
                     temp_path = temp.name
 
                 with st.spinner("Analyzing speech. The first run may download the model..."):
-                    result = detect_audio_language(temp_path, model_size=model_size)
+                    if speech_engine.startswith("VoxLingua107"):
+                        result = detect_audio_language_voxlingua(temp_path)
+                        language = result.language
+                        score = result.score
+                        transcription = None
+                        score_note = (
+                            "VoxLingua107 is a closed-set classifier and always chooses "
+                            "among its known labels; its score is not calibrated accuracy."
+                        )
+                    else:
+                        result = detect_audio_language(temp_path, model_size=model_size)
+                        language = result.language
+                        score = result.probability
+                        transcription = result.transcription
+                        score_note = (
+                            "The Whisper language probability is not a calibrated "
+                            "guarantee of correctness."
+                        )
 
                 st.markdown('<div class="result">', unsafe_allow_html=True)
                 st.success("Speech language detected")
                 col1, col2 = st.columns(2)
-                col1.metric("Language", language_name(result.language))
-                col2.metric("Language code", result.language.upper())
-                st.metric("Model confidence", f"{result.probability:.1%}")
+                col1.metric("Language", language_name(language))
+                col2.metric("Language code", language.upper())
+                st.metric("Model score", f"{score:.1%}")
                 st.markdown("</div>", unsafe_allow_html=True)
 
-                st.subheader("Recognized speech")
-                st.write(result.transcription or "No speech transcription was returned.")
-                st.caption(
-                    "The score is the model's language probability, not a calibrated "
-                    "guarantee of correctness."
-                )
+                if transcription is not None:
+                    st.subheader("Recognized speech")
+                    st.write(transcription or "No speech transcription was returned.")
+                st.caption(score_note)
+                if show_segments:
+                    with st.spinner(
+                        "Checking transcript segments for possible language changes..."
+                    ):
+                        language_segments = detect_audio_segments(
+                            temp_path, model_size=model_size
+                        )
+                    st.subheader("Language by transcript segment")
+                    if language_segments:
+                        st.dataframe(
+                            [
+                                {
+                                    "Start (s)": round(item.start, 2),
+                                    "End (s)": round(item.end, 2),
+                                    "Language": language_name(item.language)
+                                    if item.language != "und"
+                                    else "Undetermined",
+                                    "Code": item.language,
+                                    "Model score": round(item.score, 3),
+                                    "Transcript": item.text,
+                                }
+                                for item in language_segments
+                            ],
+                            use_container_width=True,
+                            hide_index=True,
+                        )
+                    st.caption(
+                        "Segment labels are estimated from Whisper transcripts with FastText. "
+                        "They are not acoustic word-level language labels."
+                    )
             except Exception as exc:  # noqa: BLE001 - display actionable backend errors
                 st.error(f"Audio detection failed: {exc}")
                 st.info(

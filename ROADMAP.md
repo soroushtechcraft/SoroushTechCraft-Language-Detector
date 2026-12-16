@@ -1,217 +1,138 @@
 # SoroushTechCraft-Language-Detector — Roadmap
 
-> **Project owner:** SoroushTechCraft  
-> **Current release line:** 0.2.x development  
-> **Primary objective:** speech-first multilingual language identification with a complementary text detector.
+> **Release line:** 0.3.0 development  
+> **Priority:** speech-first language identification, multilingual segment analysis, measurable coverage, developer interfaces and desktop use.
 
-This roadmap distinguishes implemented features from planned work. A checked item means code or project infrastructure exists in the repository; it does not imply that every language has been independently benchmarked.
+A checked implementation item means code and automated tests exist. It does **not** mean language-level accuracy has been scientifically validated.
 
----
+## Implemented foundation
 
-## 1. Current repository layout
+- [x] Whisper speech-language detection from local audio.
+- [x] Browser microphone and file upload through Streamlit.
+- [x] FastText text language identification with top candidates.
+- [x] Cached model loading and configurable Whisper model size/device.
+- [x] Python package metadata and optional dependency groups.
+- [x] English, Persian and Russian README; MIT source-code licence with brand clarification.
+- [x] CI on Python 3.10, 3.11 and 3.12.
+
+## Milestone C — Mixed-language / changing-language analysis
+
+- [x] Add timestamped transcript-segment output.
+- [x] Estimate a language for each sufficiently long transcript segment using FastText.
+- [x] Mark short or unclassifiable segments as `und`.
+- [x] Add unit tests for segment sequencing and short-segment handling.
+- [ ] Validate segment estimates against manually annotated multilingual recordings.
+- [ ] Evaluate acoustic segmentation and dedicated speech-language identification models.
+
+**Method limitation:** this first implementation transcribes with Whisper and runs FastText on each transcript segment. It is a transcript-based heuristic, not acoustic language identification, word-level tagging, or speaker diarization. Short segments may remain undetermined.
+
+## Milestone D — Broader and low-resource language coverage
+
+- [x] Add machine-readable model coverage metadata.
+- [x] Add optional SpeechBrain VoxLingua107 ECAPA-TDNN speech model (107 documented language classes) as an independent utterance-level engine.
+- [x] Document that FastText's 176 labels and Whisper's speech coverage are different inventories.
+- [x] Add a reproducible procedure for selecting and evaluating low-resource language datasets.
+- [ ] Add a verified per-language inventory from authoritative model artefacts.
+- [ ] Select licensed, representative datasets for target low-resource languages.
+- [ ] Benchmark candidate models on speaker-disjoint held-out test sets.
+- [ ] Add fallback routing only where evaluation demonstrates a measurable benefit.
+- [ ] Publish per-language precision, recall, macro-F1 and support.
+
+No claim of complete world-language coverage is made. Language support must be verified per model, language variety and task.
+
+## Milestone E — REST API
+
+- [x] Add FastAPI application with `/health`, `/coverage`, `/detect/text` and `/detect/audio`.
+- [x] Add multipart audio validation and configurable upload-size limit.
+- [x] Add optional segment analysis to the audio endpoint.
+- [x] Document OpenAPI/Swagger usage and safe local deployment.
+- [x] Add API dependency group and CI import/schema smoke test.
+- [ ] Add authentication, rate limiting, request quotas and production deployment profile before public hosting.
+- [ ] Add integration tests using real model artefacts in an opt-in workflow.
+
+## Milestone F — Desktop
+
+- [x] Add a native PySide6 desktop client for text and audio file detection.
+- [x] Add a desktop dependency group and local run instructions.
+- [ ] Test GUI workflows on Windows, macOS and Linux.
+- [ ] Add progress/cancellation and background inference workers.
+- [ ] Build and sign reproducible Windows installers; evaluate macOS/Linux packages.
+
+The current desktop client is source-run software, not a signed installer.
+
+## Milestone G — Scientific evaluation
+
+- [x] Add a CSV-based evaluation script for accuracy, macro-F1, per-language recall, support and confusion pairs.
+- [x] Document dataset provenance, licensing, speaker-disjoint splits and held-out test protocol.
+- [x] Add unit tests for metric calculations.
+- [ ] Acquire or prepare licensed, human-verified audio and text test corpora.
+- [ ] Run baseline and candidate-model experiments across languages and recording conditions.
+- [ ] Report confidence intervals, latency and peak memory on documented hardware.
+- [ ] Publish machine-readable results with dataset and model versions.
+
+**No empirical accuracy percentage is published yet.** The evaluation tooling is implemented, but credible scientific results require real labelled datasets and completed experiments.
+
+## Current repository layout
 
 ```text
-SoroushTechCraft-Language-Detector/
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-├── .streamlit/
-│   └── config.toml
-├── models/                         # Downloaded at runtime; ignored by Git
-├── src/
-│   └── language_detector/
-│       ├── __init__.py
-│       ├── audio.py                # Speech language identification
-│       ├── common.py               # Shared language utilities
-│       └── text.py                 # Text language identification
-├── tests/
-│   ├── test_audio.py
-│   ├── test_common.py
-│   └── test_text.py
-├── app.py                          # Streamlit user interface
-├── pyproject.toml                  # Package metadata and development tools
-├── requirements.txt                # Runtime dependency list
-├── README.md                       # English, Persian and Russian docs
-├── ROADMAP.md                      # This roadmap
-└── LICENSE                         # MIT; SoroushTechCraft copyright notice
+.github/workflows/ci.yml
+src/language_detector/
+  audio.py          # Whisper dominant-language estimate
+  common.py         # language names and code normalization
+  text.py           # FastText text identification
+  segments.py       # transcript-segment language estimates
+  registry.py       # model coverage metadata
+  api.py            # FastAPI REST service
+desktop/
+  main.py           # PySide6 desktop client
+  README.md
+evaluation/
+  benchmark.py      # labelled CSV metrics
+  README.md
+docs/
+  api.md
+  language-support.md
+tests/
+  test_audio.py
+  test_text.py
+  test_common.py
+  test_segments.py
+  test_benchmark.py
+app.py              # Streamlit interface
+pyproject.toml
+README.md
+ROADMAP.md
+LICENSE
 ```
 
-## 2. Implemented foundation
+## Installation
 
-- [x] Create the Python repository and package layout.
-- [x] Add an installable Python package configuration in `pyproject.toml`.
-- [x] Implement speech language detection with faster-whisper / Whisper.
-- [x] Support local audio-file input.
-- [x] Support browser microphone recording through Streamlit.
-- [x] Return detected language code, model language probability, and transcription.
-- [x] Implement text language detection with FastText `lid.176.ftz`.
-- [x] Return multiple candidate language labels for text.
-- [x] Download the FastText model automatically when it is missing.
-- [x] Cache loaded inference models.
-- [x] Add a branded dark/emerald Streamlit theme.
-- [x] Add initial unit tests for common utilities, text validation, and audio validation.
-- [x] Add GitHub Actions CI for Python 3.10, 3.11, and 3.12.
-- [x] Document Windows, macOS, and Linux setup.
-- [x] Publish English, Persian, and Russian README documentation.
-- [x] Add MIT license with SoroushTechCraft copyright attribution and a brand/trademark clarification.
-
-## 3. Milestone A — Stabilize the first usable release
-
-**Goal:** make the current application dependable for ordinary local use.
-
-- [ ] Run the full CI workflow successfully on all supported Python versions.
-- [ ] Run manual end-to-end checks with representative audio samples in multiple languages.
-- [ ] Add integration tests for the actual Whisper and FastText models in an opt-in workflow.
-- [ ] Add model download retry, checksum verification where authoritative checksums are available, and clearer offline error handling.
-- [ ] Add audio duration and upload-size limits with clear UI feedback.
-- [ ] Add an explicit empty-speech / no-speech result state.
-- [ ] Add structured application logging and actionable error messages.
-- [ ] Publish a tagged `v0.2.0` release after CI and manual checks pass.
-
-**Relevant files:** `app.py`, `src/language_detector/audio.py`, `src/language_detector/text.py`, `tests/`, `.github/workflows/ci.yml`.
-
-## 4. Milestone B — Better speech-language detection
-
-**Goal:** improve reliability and provide more control over audio inference.
-
-- [ ] Add selectable model size and device configuration with validation.
-- [ ] Add audio preprocessing options for sample rate, channel count, and noisy recordings.
-- [ ] Add optional voice activity detection controls.
-- [ ] Add minimum-duration and speech-quality checks.
-- [ ] Evaluate short utterances, long recordings, silence, background noise, and accents.
-- [ ] Add a documented language support matrix based on the actual Whisper model.
-- [ ] Add an optional second-pass strategy for uncertain predictions.
-- [ ] Report uncertainty honestly instead of presenting model scores as guaranteed accuracy.
-
-**Relevant files:** `src/language_detector/audio.py`, `app.py`, `tests/test_audio.py`, `docs/`.
-
-## 5. Milestone C — Multilingual and code-switched audio
-
-**Goal:** move beyond one dominant language label for a whole recording.
-
-- [ ] Evaluate speech segments independently.
-- [ ] Investigate language changes between segments.
-- [ ] Add segment-level timestamps and language candidates.
-- [ ] Test code-switching (for example, Persian-English mixed speech).
-- [ ] Clearly mark uncertain or short segments.
-- [ ] Compare candidate methods against a labelled evaluation dataset before selecting a default.
-
-**Research note:** Whisper's recording-level language estimate does not by itself provide reliable word-by-word language identification. This milestone requires additional segmentation, evaluation, and possibly a separate language-identification model.
-
-**Relevant files:** new `src/language_detector/segments.py`, `audio.py`, `tests/`, and evaluation documentation.
-
-## 6. Milestone D — Broader language coverage
-
-**Goal:** expand coverage responsibly, especially for low-resource languages.
-
-- [ ] Document the exact language labels available in the FastText text model.
-- [ ] Document Whisper speech-language support separately.
-- [ ] Identify gaps between speech and text coverage.
-- [ ] Evaluate low-resource languages and language varieties with suitable datasets.
-- [ ] Research additional speech-language identification models for uncovered languages.
-- [ ] Add model selection or fallback routing only where benchmark results justify it.
-- [ ] Publish per-language precision, recall, and confusion analysis where reliable labels and sufficient samples exist.
-
-**Important:** the project must not claim “all languages in the world” without a defensible language inventory, model coverage evidence, and measured evaluation results.
-
-**Relevant files:** new `src/language_detector/registry.py`, `evaluation/`, `docs/language-support.md`.
-
-## 7. Milestone E — Text detector improvements
-
-- [ ] Add minimum useful text-length guidance per script and language.
-- [ ] Evaluate text detection on short strings, names, transliteration, and mixed-script input.
-- [ ] Add script identification as a separate signal, not as a substitute for language identification.
-- [ ] Add normalization tests for Unicode and right-to-left scripts.
-- [ ] Document FastText confidence-score limitations.
-- [ ] Evaluate alternative text-language identification models before changing the default.
-
-**Relevant files:** `src/language_detector/text.py`, `src/language_detector/common.py`, `tests/test_text.py`.
-
-## 8. Milestone F — Developer interfaces
-
-- [ ] Add a stable Python API independent of Streamlit.
-- [ ] Add a REST API (candidate: FastAPI).
-- [ ] Add request validation and upload limits.
-- [ ] Add API documentation and example clients.
-- [ ] Add batch processing for multiple audio and text samples.
-- [ ] Add JSON and CSV export for detection results.
-
-**Potential new files:** `src/language_detector/api.py`, `src/language_detector/batch.py`, `api/`, `examples/`.
-
-## 9. Milestone G — Desktop and deployment
-
-- [ ] Package a desktop application for Windows.
-- [ ] Evaluate macOS and Linux packaging.
-- [ ] Add reproducible deployment instructions.
-- [ ] Add container support with model-volume management.
-- [ ] Add resource and concurrency limits for hosted deployments.
-- [ ] Add a privacy and data-retention guide for server operators.
-
-**Potential new files:** `Dockerfile`, `compose.yaml`, `deployment/`, `desktop/`.
-
-## 10. Milestone H — Research, evaluation, and release quality
-
-- [ ] Create a reproducible benchmark protocol.
-- [ ] Use datasets with documented provenance and licenses.
-- [ ] Separate development, validation, and held-out test sets.
-- [ ] Report macro-F1, per-language recall, confusion matrix, and confidence calibration where applicable.
-- [ ] Measure inference latency and memory use on documented hardware.
-- [ ] Publish benchmark scripts and machine-readable results.
-- [ ] Add release notes and model/version compatibility records.
-- [ ] Add contribution guidelines and issue templates.
-
-**Potential new files:** `evaluation/`, `benchmarks/`, `docs/evaluation.md`, `.github/ISSUE_TEMPLATE/`, `CONTRIBUTING.md`.
-
-## 11. Definition of done
-
-A milestone is complete only when:
-
-1. Its implementation is committed to the repository.
-2. Automated tests cover the changed behavior.
-3. CI passes on the supported Python versions.
-4. Documentation and setup instructions are updated.
-5. Model and dataset licensing has been checked.
-6. Claims about language coverage and accuracy are supported by evidence.
-7. The release notes identify known limitations.
-
----
-
-## 12. Installation quick reference
-
-### Windows PowerShell
-
-```powershell
-git clone https://github.com/soroushtechcraft/SoroushTechCraft-Language-Detector.git
-cd SoroushTechCraft-Language-Detector
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -e ".[app]"
-streamlit run app.py
-```
-
-### macOS / Linux
-
+### Streamlit application
 ```bash
-git clone https://github.com/soroushtechcraft/SoroushTechCraft-Language-Detector.git
-cd SoroushTechCraft-Language-Detector
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
 pip install -e ".[app]"
 streamlit run app.py
 ```
 
-### Development checks
+### REST API
+```bash
+pip install -e ".[api]"
+uvicorn language_detector.api:app --host 127.0.0.1 --port 8000
+```
 
+### Desktop
+```bash
+pip install -e ".[desktop]"
+python desktop/main.py
+```
+
+### Development and evaluation
 ```bash
 pip install -e ".[dev]"
-ruff check app.py src tests
+ruff check app.py src tests evaluation desktop
 pytest
+python evaluation/benchmark.py predictions.csv --output report.json
 ```
 
----
+## Definition of done
 
-**Project:** SoroushTechCraft-Language-Detector  
-**Maintainer / copyright holder:** SoroushTechCraft  
-**License:** MIT for source code; brand identifiers remain protected as described in `LICENSE`.
+A milestone is complete only when implementation, automated tests, documentation, CI and licensing checks are in place. Research claims additionally require traceable datasets, held-out evaluation and reproducible reports. Packaging claims require successful platform-specific build and installation tests.

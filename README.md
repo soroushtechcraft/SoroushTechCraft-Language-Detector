@@ -648,8 +648,44 @@ GitHub Actions автоматически выполняет проверки н
 
 ---
 
+
+### Additional speech engine: VoxLingua107
+
+An optional SpeechBrain ECAPA-TDNN model adds a second speech-identification route with 107 documented language classes. Install it with `pip install -e ".[low-resource]"`. Select **VoxLingua107** in the Streamlit speech-engine selector or submit `engine=voxlingua107` to the REST audio endpoint. This model is a closed-set classifier and can still perform poorly on some low-resource languages, accents and recording conditions; its score is not a calibrated accuracy estimate. See the [official model card](https://huggingface.co/speechbrain/lang-id-voxlingua107-ecapa).
+
+
 ## Acknowledgements
 
 - [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
 - [FastText language identification](https://fasttext.cc/docs/en/language-identification.html)
 - [Streamlit](https://streamlit.io/)
+
+
+---
+
+## v0.3.0 development capabilities
+
+### English
+
+- **Transcript-segment language estimates:** Whisper transcript segments are individually classified with FastText. Segment timestamps are retained; short segments are labelled `und`. This is a transcript-based heuristic, not acoustic word-level language recognition.
+- **Model coverage notes:** `docs/language-support.md` describes the separate FastText and Whisper coverage constraints and a reproducible low-resource evaluation strategy.
+- **REST API:** install with `pip install -e ".[api]"`, then run `uvicorn language_detector.api:app --host 127.0.0.1 --port 8000`. Open `/docs` for interactive API documentation.
+- **Desktop client:** install with `pip install -e ".[desktop]"`, then run `python desktop/main.py`.
+- **Scientific evaluation:** use `python evaluation/benchmark.py predictions.csv --output report.json` with a human-labelled CSV containing `gold` and `predicted` columns. No benchmark accuracy is claimed until real labelled data has been evaluated.
+
+### فارسی
+
+- **تحلیل تغییر زبان در قطعه‌های مکالمه:** متن پیاده‌سازی‌شده هر قطعه صوتی با FastText بررسی می‌شود و زمان شروع و پایان حفظ می‌شود. قطعه‌های کوتاه با برچسب `und` مشخص می‌شوند. این روش مبتنی بر متن پیاده‌سازی‌شده است و تشخیص آکوستیکی زبان در سطح کلمه محسوب نمی‌شود.
+- **پوشش زبان‌ها:** فایل `docs/language-support.md` تفاوت پوشش مدل‌های Whisper و FastText و روش ارزیابی زبان‌های کم‌منبع را توضیح می‌دهد.
+- **API:** با نصب `pip install -e ".[api]"` و اجرای `uvicorn language_detector.api:app --host 127.0.0.1 --port 8000` سرویس اجرا می‌شود. مستندات تعاملی در مسیر `/docs` قرار دارد.
+- **نسخه دسکتاپ:** وابستگی‌ها را با `pip install -e ".[desktop]"` نصب و برنامه را با `python desktop/main.py` اجرا کنید.
+- **ارزیابی علمی:** اسکریپت `evaluation/benchmark.py` معیارهای Accuracy، Macro-F1، یادآوری هر زبان و خطاهای طبقه‌بندی را از داده برچسب‌گذاری‌شده محاسبه می‌کند. تا پیش از اجرای آزمایش روی داده واقعی، هیچ درصد دقتی ادعا نمی‌شود.
+
+### Русский
+
+- **Анализ смены языка по сегментам:** каждый сегмент транскрипции Whisper отдельно классифицируется FastText; сохраняются временные метки. Слишком короткие сегменты получают метку `und`. Это эвристика на основе текста, а не акустическое распознавание языка на уровне слов.
+- **Покрытие языков:** документ `docs/language-support.md` описывает различия между моделями Whisper и FastText и протокол оценки языков с малым объёмом ресурсов.
+- **REST API:** установите `pip install -e ".[api]"` и запустите `uvicorn language_detector.api:app --host 127.0.0.1 --port 8000`. Интерактивная документация доступна по адресу `/docs`.
+- **Настольное приложение:** установите `pip install -e ".[desktop]"` и выполните `python desktop/main.py`.
+- **Научная оценка:** `evaluation/benchmark.py` рассчитывает Accuracy, Macro-F1, полноту по языкам и ошибки классификации на размеченных данных. До экспериментов на реальных размеченных корпусах точность не заявляется.
+

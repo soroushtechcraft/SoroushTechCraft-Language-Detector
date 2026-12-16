@@ -8,6 +8,7 @@ import streamlit as st
 
 from language_detector.audio import detect_audio_language
 from language_detector.common import language_name
+from language_detector.segments import detect_audio_segments
 from language_detector.text import detect_text_languages
 
 st.set_page_config(
@@ -96,6 +97,11 @@ with speech_tab:
             type=["wav", "mp3", "m4a", "ogg", "flac", "aac", "mp4", "webm"],
         )
 
+    show_segments = st.checkbox(
+        "Analyze possible language changes between transcript segments",
+        value=True,
+        help="Uses FastText on each Whisper transcript segment; short segments may be undetermined.",
+    )
     if audio_file is not None:
         st.audio(audio_file)
         if st.button("Detect spoken language", type="primary", use_container_width=True):
@@ -124,6 +130,34 @@ with speech_tab:
                     "The score is the model's language probability, not a calibrated "
                     "guarantee of correctness."
                 )
+                if show_segments:
+                    with st.spinner("Checking transcript segments for possible language changes..."):
+                        language_segments = detect_audio_segments(
+                            temp_path, model_size=model_size
+                        )
+                    st.subheader("Language by transcript segment")
+                    if language_segments:
+                        st.dataframe(
+                            [
+                                {
+                                    "Start (s)": round(item.start, 2),
+                                    "End (s)": round(item.end, 2),
+                                    "Language": language_name(item.language)
+                                    if item.language != "und"
+                                    else "Undetermined",
+                                    "Code": item.language,
+                                    "Model score": round(item.score, 3),
+                                    "Transcript": item.text,
+                                }
+                                for item in language_segments
+                            ],
+                            use_container_width=True,
+                            hide_index=True,
+                        )
+                    st.caption(
+                        "Segment labels are estimated from Whisper transcripts with FastText. "
+                        "They are not acoustic word-level language labels."
+                    )
             except Exception as exc:  # noqa: BLE001 - display actionable backend errors
                 st.error(f"Audio detection failed: {exc}")
                 st.info(

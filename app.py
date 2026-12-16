@@ -122,7 +122,7 @@ with speech_tab:
                     "Confidence is the speech model's language probability, "
                     "not a guarantee that the prediction is correct."
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - surface backend errors in the UI
                 st.error(f"Audio detection failed: {exc}")
                 st.info(
                     "Check your internet connection for the first model download, "

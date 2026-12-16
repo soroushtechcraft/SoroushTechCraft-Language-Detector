@@ -34,10 +34,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[app,low-resource,evaluation,dev]"
       - name: Prepare FLEURS validation and test subsets
+        env:
+          FLEURS_LANGUAGES: ${{ inputs.languages }}
+          FLEURS_PER_SPLIT: ${{ inputs.per_split }}
         run: |
           python evaluation/prepare_fleurs.py \
-            --languages ${{ inputs.languages }} \
-            --per-split ${{ inputs.per_split }} \
+            --languages $FLEURS_LANGUAGES \
+            --per-split "$FLEURS_PER_SPLIT" \
             --splits validation test
       - name: Run Whisper, FastText and VoxLingua107
         env:

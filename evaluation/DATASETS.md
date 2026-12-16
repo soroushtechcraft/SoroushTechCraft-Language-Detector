@@ -15,7 +15,7 @@ FLEURS is a balanced multilingual benchmark, not a complete proxy for spontaneou
 
 ## Complementary speech data: Mozilla Common Voice
 
-Mozilla Data Collective currently lists hundreds of language datasets. Scripted Speech 27.0 includes 295 languages and Spontaneous Speech 5.0 includes 80 languages. The language dataset terms are CC0-1.0 according to Mozilla documentation. Download is through Mozilla Data Collective; account access may be required. Do not scrape or redistribute data contrary to its terms.
+As of 15 December 2026, Mozilla lists Scripted Speech 28.0 across 296 languages and Spontaneous Speech 6.0 across 89 languages. The language datasets are distributed under CC0-1.0, but download and acceptance of the terms are handled through Mozilla Data Collective. The current importer below targets the Scripted Speech TSV layout; Spontaneous Speech v6 requires its own schema adapter before inclusion. Do not scrape or redistribute data contrary to the applicable terms.
 
 Use Common Voice as an external robustness set after documenting each language release, split, locale and source. Scripted and spontaneous speech must be reported separately. Datasets are obtained through the official [Mozilla Data Collective portal](https://commonvoice.mozilla.org/datasets); the repository does not bypass its access controls.
 
@@ -23,7 +23,7 @@ For a downloaded language archive, create a speaker-disjoint manifest:
 
 ```bash
 python evaluation/import_common_voice.py path/to/validated.tsv \\
-  --clips-dir path/to/clips --language ab --release "cv-27.0-ab" \\
+  --clips-dir path/to/clips --language ab --release "cv-28.0-ab" \\
   --output data/common_voice/ab-manifest.csv
 ```
 
@@ -40,3 +40,12 @@ The VoxLingua107 model is evaluated as supplied. Its source corpus has known aut
 ## Reproducibility requirements
 
 Before publishing a result, pin dataset revisions and package/model revisions, retain the licence and attribution metadata, deduplicate audio by hash, check speaker overlap, and report language-level support. A model's best language choice must be selected on validation data, never on test results.
+
+
+## Dedicated code-switching evaluation: CS-FLEURS (non-commercial research only)
+
+[CS-FLEURS](https://huggingface.co/datasets/byan/cs-fleurs) covers 113 code-switched language pairs across 52 languages and includes read and synthetic speech subsets. Its Hugging Face card declares **CC-BY-NC-4.0**. It is therefore not included in the distributable application, the default FLEURS benchmark workflow, or any commercial-use dataset bundle.
+
+It is a valuable external research benchmark, but its public card exposes clip-level language metadata rather than word-aligned acoustic boundaries. Use it for clip/pair-level robustness only unless a separately licensed, time-aligned annotation set is available. The controlled concatenation test in this repository is a boundary stress test, not a substitute for naturally occurring conversational code-switch recordings.
+
+Common Voice Code Switching is listed as Alpha by the dataset registry; its public documentation says the activity is opening soon. It is not treated as an available released corpus yet.

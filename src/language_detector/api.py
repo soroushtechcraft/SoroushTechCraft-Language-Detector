@@ -8,8 +8,8 @@ from typing import Annotated
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from .audio import detect_audio_language
 from .acoustic_segments import detect_acoustic_language_segments
+from .audio import detect_audio_language
 from .common import language_name
 from .registry import get_model_coverage
 from .segments import detect_audio_segments

@@ -33,7 +33,9 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("data/common_voice/manifest.csv"))
     args = parser.parse_args()
     if args.license != "CC0-1.0":
-        parser.error("This importer currently expects the Common Voice language dataset CC0-1.0 release.")
+        parser.error(
+            "This importer currently expects the Common Voice language dataset CC0-1.0 release."
+        )
     if not args.metadata_tsv.is_file() or not args.clips_dir.is_dir():
         parser.error("Provide an existing metadata TSV and clips directory.")
 

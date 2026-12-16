@@ -104,13 +104,19 @@ def main() -> None:
         segment_rows.extend(timeline)
 
     with (args.output / "manifest.csv").open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=["sample_id", "audio_path", "split", "duration_seconds"])
+        writer = csv.DictWriter(
+            stream,
+            fieldnames=["sample_id", "audio_path", "split", "duration_seconds"],
+        )
         writer.writeheader()
         writer.writerows(audio_rows)
     with (args.output / "segments.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(
             stream,
-            fieldnames=["recording_id", "start", "end", "gold", "source_sample_id", "source_speaker_id"],
+            fieldnames=[
+                "recording_id", "start", "end", "gold",
+                "source_sample_id", "source_speaker_id",
+            ],
         )
         writer.writeheader()
         writer.writerows(segment_rows)

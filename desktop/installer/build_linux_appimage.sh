@@ -16,6 +16,12 @@ Terminal=false
 EOF
 cp "$APPDIR/$APP_NAME.desktop" "$APPDIR/usr/share/applications/"
 ln -sf "$APP_NAME.desktop" "$APPDIR/$APP_NAME.desktop"
+cat > "$APPDIR/AppRun" <<EOF
+#!/usr/bin/env bash
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/bin/$APP_NAME" "$@"
+EOF
+chmod +x "$APPDIR/AppRun"
 if [ -n "${APPIMAGE_TOOL:-}" ]; then
   "$APPIMAGE_TOOL" "$APPDIR" "dist/$APP_NAME-Linux-$VERSION.AppImage"
 else

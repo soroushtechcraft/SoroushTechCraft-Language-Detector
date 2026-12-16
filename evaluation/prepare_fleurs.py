@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download a reproducible, bounded FLEURS evaluation subset.
+"""Download a reproducible, bounded FLEURS evaluation subset without dataset scripts.
 
 FLEURS is CC-BY-4.0. Audio stays outside Git; only a manifest and local files
 are written. Validation and test splits remain separate.
@@ -13,11 +13,28 @@ import re
 from pathlib import Path
 
 import soundfile as sf
-from datasets import get_dataset_config_names, load_dataset
+from datasets import Audio, load_dataset
+from huggingface_hub import hf_hub_download, list_repo_files
 
 
 def safe_name(value: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "_", value)
+
+
+def available_configs(repo_files: list[str]) -> list[str]:
+    return sorted({
+        path.split("/", maxsplit=1)[0]
+        for path in repo_files
+        if "/" in path and path.endswith(".parquet")
+    })
+
+
+def split_parquet_files(repo_files: list[str], config: str, split: str) -> list[str]:
+    prefix = f"{config}/{split}-"
+    return sorted(
+        path for path in repo_files
+        if path.startswith(prefix) and path.endswith(".parquet")
+    )
 
 
 def main() -> None:
@@ -36,7 +53,10 @@ def main() -> None:
     if args.per_split < 1:
         parser.error("--per-split must be positive")
 
-    configs = get_dataset_config_names("google/fleurs", revision=args.revision)
+    repo_files = list_repo_files(
+        "google/fleurs", repo_type="dataset", revision=args.revision
+    )
+    configs = available_configs(repo_files)
     selected = args.languages or configs
     unknown = sorted(set(selected) - set(configs))
     if unknown:
@@ -53,14 +73,26 @@ def main() -> None:
     for config in selected:
         language = config.split("_", maxsplit=1)[0].lower()
         for split in args.splits:
+            parquet_files = split_parquet_files(repo_files, config, split)
+            if not parquet_files:
+                raise RuntimeError(f"No {split} Parquet files found for FLEURS config {config}.")
+            local_files = [
+                hf_hub_download(
+                    repo_id="google/fleurs",
+                    filename=filename,
+                    repo_type="dataset",
+                    revision=args.revision,
+                )
+                for filename in parquet_files
+            ]
             dataset = load_dataset(
-                "google/fleurs", config, split=split, revision=args.revision
-            )
-            # Deterministic bounded selection; upstream validation/test speakers
-            # are separate from train speakers.
-            if len(dataset) > args.per_split:
-                dataset = dataset.shuffle(seed=args.seed).select(range(args.per_split))
-            for index, item in enumerate(dataset):
+                "parquet",
+                data_files={split: local_files},
+                split=split,
+                streaming=True,
+            ).cast_column("audio", Audio(sampling_rate=16_000))
+            dataset = dataset.shuffle(seed=args.seed, buffer_size=1000)
+            for index, item in enumerate(dataset.take(args.per_split)):
                 audio = item["audio"]
                 array = audio["array"]
                 rate = int(audio["sampling_rate"])

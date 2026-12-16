@@ -12,6 +12,7 @@ import hashlib
 import re
 from pathlib import Path
 
+
 def safe_name(value: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "_", value)
 

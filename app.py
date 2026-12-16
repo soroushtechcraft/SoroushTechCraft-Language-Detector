@@ -6,9 +6,9 @@ from pathlib import Path
 
 import streamlit as st
 
-from src.language_detector.audio import detect_audio_language
-from src.language_detector.common import language_name
-from src.language_detector.text import detect_text_languages
+from language_detector.audio import detect_audio_language
+from language_detector.common import language_name
+from language_detector.text import detect_text_languages
 
 st.set_page_config(
     page_title="SoroushTechCraft Language Detector",
@@ -40,7 +40,6 @@ st.markdown(
         border-radius: 14px;
         background: rgba(0,255,102,.055);
     }
-    .muted { color: #9eb4a5; font-size: .9rem; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -49,7 +48,7 @@ st.markdown(
 st.markdown(
     """
     <div class="hero">
-      <p> SOROUSH TECH CRAFT · MULTILINGUAL AI </p>
+      <p>SOROUSH TECH CRAFT · MULTILINGUAL AI</p>
       <h1>🌐 LANGUAGE DETECTOR</h1>
       <p>Speech-first language identification, with an additional text detection engine.</p>
     </div>
@@ -59,19 +58,21 @@ st.markdown(
 
 with st.sidebar:
     st.title("Settings")
+    available_models = ["tiny", "base", "small", "medium", "large-v3"]
+    configured_model = os.getenv("WHISPER_MODEL_SIZE", "small")
     model_size = st.selectbox(
         "Speech model",
-        ["tiny", "base", "small", "medium", "large-v3"],
-        index=["tiny", "base", "small", "medium", "large-v3"].index(
-            os.getenv("WHISPER_MODEL_SIZE", "small")
-            if os.getenv("WHISPER_MODEL_SIZE", "small") in
-            ["tiny", "base", "small", "medium", "large-v3"] else "small"
+        available_models,
+        index=(
+            available_models.index(configured_model)
+            if configured_model in available_models
+            else available_models.index("small")
         ),
         help="Larger models generally need more memory and processing time.",
     )
-    st.caption("Speech recognition runs locally after the model has been downloaded.")
+    st.caption("Models run locally after their first download.")
     st.divider()
-    st.caption("SoroushTechCraft · Open-source Python project")
+    st.caption("SoroushTechCraft · Python open-source project")
 
 speech_tab, text_tab, about_tab = st.tabs(
     ["🎙️ Speech detection · Primary", "⌨️ Text detection", "ℹ️ About"]
@@ -79,7 +80,7 @@ speech_tab, text_tab, about_tab = st.tabs(
 
 with speech_tab:
     st.subheader("Detect language from speech")
-    st.write("Record a sample with your browser microphone or upload an audio file.")
+    st.write("Record speech with your browser microphone or upload an audio file.")
 
     audio_source = st.radio(
         "Audio source",
@@ -88,7 +89,7 @@ with speech_tab:
     )
     audio_file = None
     if audio_source == "Record with microphone":
-        audio_file = st.audio_input("Record a short speech sample")
+        audio_file = st.audio_input("Record a speech sample")
     else:
         audio_file = st.file_uploader(
             "Choose an audio file",
@@ -98,7 +99,7 @@ with speech_tab:
     if audio_file is not None:
         st.audio(audio_file)
         if st.button("Detect spoken language", type="primary", use_container_width=True):
-            suffix = Path(audio_file.name or "recording.wav").suffix or ".wav"
+            suffix = Path(getattr(audio_file, "name", "recording.wav")).suffix or ".wav"
             temp_path: str | None = None
             try:
                 with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
@@ -119,14 +120,14 @@ with speech_tab:
                 st.subheader("Recognized speech")
                 st.write(result.transcription or "No speech transcription was returned.")
                 st.caption(
-                    "Confidence is the speech model's language probability, "
-                    "not a guarantee that the prediction is correct."
+                    "The score is the model's language probability, not a calibrated "
+                    "guarantee of correctness."
                 )
-            except Exception as exc:  # noqa: BLE001 - surface backend errors in the UI
+            except Exception as exc:  # noqa: BLE001 - display actionable backend errors
                 st.error(f"Audio detection failed: {exc}")
                 st.info(
-                    "Check your internet connection for the first model download, "
-                    "and verify that the audio format is supported."
+                    "Check the audio file, available memory, and internet connection "
+                    "for the first model download."
                 )
             finally:
                 if temp_path and os.path.exists(temp_path):
@@ -140,7 +141,7 @@ with text_tab:
     text_value = st.text_area(
         "Text to analyze",
         height=180,
-        placeholder="Type or paste text in any supported language...",
+        placeholder="Type or paste text in a supported language...",
     )
     top_k = st.slider("Number of candidate languages", 1, 10, 5)
     if st.button("Detect text language", type="primary", use_container_width=True):
@@ -164,7 +165,7 @@ with text_tab:
                     "FastText scores are model scores, not calibrated probabilities "
                     "or guarantees of correctness."
                 )
-            except Exception as exc:  # noqa: BLE001 - surface backend errors in the UI
+            except Exception as exc:  # noqa: BLE001 - display actionable backend errors
                 st.error(f"Text detection failed: {exc}")
 
 with about_tab:
@@ -172,14 +173,14 @@ with about_tab:
     st.markdown(
         """
         **Speech is the primary feature.** The audio engine uses faster-whisper
-        (Whisper) to identify the language of speech and produce a transcription.
+        (Whisper) to identify the dominant spoken language and produce a transcription.
 
         The independent text engine uses the FastText language-identification
         model with 176 language labels.
 
-        **Important:** no single model guarantees recognition of every language
-        in the world. Accuracy varies across languages, dialects, recording
-        quality, short samples, and mixed-language input.
+        **Coverage limitation:** no single model guarantees recognition of every
+        language in the world. Accuracy varies across languages, dialects,
+        recording quality, short samples, and mixed-language speech.
         """
     )
     st.markdown(

@@ -15,10 +15,10 @@ Categories=Utility;Education;
 Terminal=false
 EOF
 cp "$APPDIR/$APP_NAME.desktop" "$APPDIR/usr/share/applications/"
-cat > "$APPDIR/AppRun" <<EOF
+cat > "$APPDIR/AppRun" <<'EOF'
 #!/usr/bin/env bash
 HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/bin/$APP_NAME" "$@"
+exec "$HERE/usr/bin/SoroushTechCraft-Language-Detector" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
 if [ -n "${APPIMAGE_TOOL:-}" ]; then

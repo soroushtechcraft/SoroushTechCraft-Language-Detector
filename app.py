@@ -99,7 +99,8 @@ with speech_tab:
     if audio_file is not None:
         st.audio(audio_file)
         if st.button("Detect spoken language", type="primary", use_container_width=True):
-            suffix = Path(getattr(audio_file, "name", "recording.wav")).suffix or ".wav"
+            audio_name = getattr(audio_file, "name", None) or "recording.wav"
+            suffix = Path(audio_name).suffix or ".wav"
             temp_path: str | None = None
             try:
                 with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:

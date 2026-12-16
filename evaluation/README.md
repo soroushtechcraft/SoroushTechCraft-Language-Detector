@@ -29,3 +29,19 @@ python evaluation/benchmark.py path/to/predictions.csv --output report.json
 ```
 
 The benchmark script only evaluates supplied labelled predictions. It does not create data or infer ground truth.
+
+
+## Execute a real FLEURS model comparison
+
+Install the evaluation extra and model engines:
+
+```bash
+pip install -e ".[app,low-resource,evaluation,dev]"
+python evaluation/prepare_fleurs.py --languages fa_ir en_us am_et ha_ng --per-split 200
+python evaluation/run_models.py data/fleurs/manifest.csv --whisper-size small
+python evaluation/compare_models.py reports/predictions.csv --output reports/comparison.json
+```
+
+The dataset preparation script pins a Hugging Face revision by default and stores audio locally, not in Git. It uses validation for model selection and test for final estimates. The FastText reference-transcript score is text-only; the FastText-on-Whisper-transcript score measures a cascade. These are deliberately reported as different tasks.
+
+GitHub Actions also provides a manual benchmark workflow with configurable FLEURS language configs, sample cap and Whisper size. The workflow uploads manifests, predictions, hardware metadata and comparison results as an artifact.

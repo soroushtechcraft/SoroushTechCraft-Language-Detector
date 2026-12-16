@@ -53,6 +53,18 @@ jobs:
             --output reports/predictions.csv
       - name: Compare models and select per-language candidates on validation only
         run: python evaluation/compare_models.py reports/predictions.csv --output reports/comparison.json
+      - name: Build controlled mixed-language test clips
+        run: |
+          python evaluation/create_mixed_audio.py data/fleurs/manifest.csv \
+            --languages $FLEURS_LANGUAGES \
+            --sequences 20
+      - name: Evaluate acoustic language-change detection
+        env:
+          VOXLINGUA_DEVICE: cpu
+        run: |
+          python evaluation/evaluate_acoustic.py \
+            data/mixed/manifest.csv data/mixed/segments.csv \
+            --output reports/acoustic-mixed.json
       - uses: actions/upload-artifact@v4
         with:
           name: multilingual-benchmark-${{ github.run_id }}

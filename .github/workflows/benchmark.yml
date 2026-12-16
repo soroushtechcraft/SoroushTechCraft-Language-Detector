@@ -1,0 +1,60 @@
+name: Real multilingual benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      languages:
+        description: "Space-separated FLEURS configs, e.g. fa_ir en_us am_et ha_ng"
+        required: true
+        default: "fa_ir en_us am_et ha_ng"
+      per_split:
+        description: "Maximum samples per language and split"
+        required: true
+        default: "20"
+      whisper_size:
+        description: "Whisper model size"
+        required: true
+        default: "small"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install evaluation engines
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[app,low-resource,evaluation,dev]"
+      - name: Prepare FLEURS validation and test subsets
+        run: |
+          python evaluation/prepare_fleurs.py \
+            --languages ${{ inputs.languages }} \
+            --per-split ${{ inputs.per_split }} \
+            --splits validation test
+      - name: Run Whisper, FastText and VoxLingua107
+        env:
+          WHISPER_DEVICE: cpu
+          WHISPER_COMPUTE_TYPE: int8
+          VOXLINGUA_DEVICE: cpu
+        run: |
+          python evaluation/run_models.py data/fleurs/manifest.csv \
+            --whisper-size ${{ inputs.whisper_size }} \
+            --output reports/predictions.csv
+      - name: Compare models and select per-language candidates on validation only
+        run: python evaluation/compare_models.py reports/predictions.csv --output reports/comparison.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multilingual-benchmark-${{ github.run_id }}
+          path: |
+            reports/
+            data/fleurs/manifest.csv
+          if-no-files-found: error
+          retention-days: 30

@@ -47,8 +47,29 @@ def detect_audio_language_voxlingua(
     if not path.is_file():
         raise FileNotFoundError(f"Audio file does not exist: {path}")
 
+    try:
+        import numpy as np
+        import soundfile as sf
+        import torch
+        import torchaudio
+    except ImportError as exc:
+        raise RuntimeError(
+            'VoxLingua107 requires the optional dependencies: pip install -e ".[low-resource]"'
+        ) from exc
+
+    samples, sample_rate = sf.read(path, dtype="float32")
+    if samples.ndim == 2:
+        samples = samples.mean(axis=1)
+    waveform = torch.from_numpy(np.ascontiguousarray(samples)).unsqueeze(0)
+    if sample_rate != 16_000:
+        waveform = torchaudio.functional.resample(
+            waveform, orig_freq=sample_rate, new_freq=16_000
+        )
+
     model = _load_model()
-    _all_scores, score, _index, labels = model.classify_file(str(path))
+    _all_scores, score, _index, labels = model.classify_batch(
+        waveform, torch.ones(1)
+    )
     raw_label = str(labels[0]).strip().lower()
     language = raw_label.split(":", maxsplit=1)[0].strip()
     if not language:

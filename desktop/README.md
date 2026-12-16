@@ -11,8 +11,8 @@ python desktop/main.py
 
 The first run may download Whisper and FastText model files. Processing is local to the computer after download.
 
-To use the additional VoxLingua107 speech engine in the Streamlit or API interfaces, install `pip install -e ".[low-resource]"`. The current desktop window still uses Whisper for audio detection.
+To enable the additional VoxLingua107 engine, install `pip install -e ".[low-resource,desktop]"`. The desktop window provides separate actions for Whisper transcription, transcript-segment language estimates, and VoxLingua107 speech-language identification.
 
-The current desktop client provides single-file audio and text detection; segment-level mixed-language analysis and packaging into signed installers are future desktop milestones.
+The current desktop client processes one selected file per action. Packaging into signed installers, progress/cancellation and platform-specific GUI testing remain future milestones.
 
 For Windows distribution, build and test on Windows with a pinned dependency lock and PyInstaller. Do not distribute unsigned binaries as trusted releases.

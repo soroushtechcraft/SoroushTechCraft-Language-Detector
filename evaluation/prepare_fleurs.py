@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import re
 from pathlib import Path
 
@@ -101,12 +102,18 @@ def main() -> None:
                 data_files={split: local_files},
                 split=split,
                 streaming=True,
-            ).cast_column("audio", Audio(sampling_rate=16_000))
+            ).cast_column("audio", Audio(decode=False))
             dataset = dataset.shuffle(seed=args.seed, buffer_size=1000)
             for index, item in enumerate(dataset.take(args.per_split)):
                 audio = item["audio"]
-                array = audio["array"]
-                rate = int(audio["sampling_rate"])
+                source = (
+                    io.BytesIO(audio["bytes"])
+                    if audio.get("bytes") is not None
+                    else audio["path"]
+                )
+                array, rate = sf.read(source, dtype="float32")
+                if array.ndim == 2:
+                    array = array.mean(axis=1)
                 speaker = str(item.get("speaker_id", "unknown"))
                 text = str(item.get("transcription", "")).strip()
                 digest = hashlib.sha256(

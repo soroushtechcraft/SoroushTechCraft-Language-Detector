@@ -55,7 +55,19 @@ def detect_audio_language_voxlingua(
     if not language:
         raise RuntimeError("VoxLingua107 returned an empty language label.")
 
-    score_value = float(score[0].detach().cpu()) if hasattr(score[0], "detach") else float(score[0])
+    if hasattr(_all_scores, "softmax"):
+        score_value = float(_all_scores.softmax(dim=-1).max().item())
+    else:
+        raw_score = score[0]
+        score_value = (
+            float(raw_score.detach().cpu())
+            if hasattr(raw_score, "detach")
+            else float(raw_score)
+        )
+        if score_value < 0:
+            import math
+
+            score_value = math.exp(score_value)
     return SpeechLanguagePrediction(
         language=language,
         score=max(0.0, min(score_value, 1.0)),

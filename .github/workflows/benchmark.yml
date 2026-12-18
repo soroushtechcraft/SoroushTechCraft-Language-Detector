@@ -3,6 +3,11 @@ name: Real multilingual benchmark
 on:
   push:
     branches: ["research/**"]
+    paths:
+      - "evaluation/**"
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
   workflow_dispatch:
     inputs:
       languages:

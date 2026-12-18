@@ -29,7 +29,7 @@
 | Speech (primary) | Whisper through faster-whisper | Whisper's supported language set; accuracy varies by language and recording conditions |
 | Text (additional) | FastText language identification | 176 language labels |
 
-**Important coverage limitation:** 176 labels do not represent every language in the world. The speech and text engines have different coverage. Neither engine guarantees correct identification of every language, dialect, writing system, short sample, or mixed-language recording. The speech model predicts a dominant language for the supplied audio; it does not currently provide reliable word-by-word language segmentation.
+**Important coverage limitation:** 176 labels do not represent every language in the world. The speech and text engines have different coverage. Neither engine guarantees correct identification of every language, dialect, writing system, short sample, or mixed-language recording. The speech model predicts a dominant language for the supplied audio. An optional VoxLingua107 sliding-window mode now estimates language labels directly from overlapping audio windows; it is window-level closed-set identification, not word-level tagging or natural conversational code-switch recognition.
 
 ### 2. Features
 
@@ -37,6 +37,10 @@
 - Speech recording through a browser microphone.
 - Detected language name and language code.
 - Whisper language probability and speech transcription.
+- Optional VoxLingua107 speech-language identification and raw-audio sliding-window language-change estimates.
+- Transcript-segment language estimates, clearly distinguished from acoustic predictions.
+- FastAPI REST endpoints and a PySide6 desktop client.
+- Reproducible FLEURS dataset preparation, paired statistical comparison, and controlled mixed-language acoustic evaluation.
 - Text language identification with multiple candidate labels.
 - Local inference after model downloads.
 - Cached model loading to avoid reloading models on every interaction.
@@ -689,3 +693,21 @@ An optional SpeechBrain ECAPA-TDNN model adds a second speech-identification rou
 - **Настольное приложение:** установите `pip install -e ".[desktop]"` и выполните `python desktop/main.py`.
 - **Научная оценка:** `evaluation/benchmark.py` рассчитывает Accuracy, Macro-F1, полноту по языкам и ошибки классификации на размеченных данных. До экспериментов на реальных размеченных корпусах точность не заявляется.
 
+
+
+### Research benchmark and acoustic language changes
+
+Install the research dependencies and optional speech model:
+
+```bash
+pip install -e ".[app,low-resource,evaluation,dev]"
+python evaluation/prepare_fleurs.py --languages fa_ir en_us am_et ha_ng --per-split 200
+python evaluation/run_models.py data/fleurs/manifest.csv --whisper-size small
+python evaluation/compare_models.py reports/predictions.csv --output reports/comparison.json
+```
+
+The benchmark uses a pinned FLEURS revision, validation/test splits, per-language metrics, bootstrap confidence intervals and paired exact McNemar tests with Holm correction. FastText on FLEURS reference transcripts is a text-only comparison; FastText on Whisper transcripts is a cascade, not an audio-only model.
+
+The optional acoustic language-change mode classifies overlapping raw-audio windows with VoxLingua107. The repository also contains a controlled utterance-concatenation stress test. It is not a substitute for naturally occurring within-sentence code-switch recordings annotated by humans. No empirical accuracy claim is published until the benchmark workflow has completed and its artifact has been reviewed.
+
+See [dataset register](evaluation/DATASETS.md), [evaluation protocol](evaluation/README.md), and [release gates](docs/RELEASE-GATES.md).

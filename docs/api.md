@@ -16,7 +16,7 @@ Interactive OpenAPI documentation is available at `http://127.0.0.1:8000/docs`.
 - `POST /detect/text` — JSON body: `{"text":"Bonjour tout le monde","top_k":5}`.
 - `POST /detect/audio` — multipart upload field `file`, optional form fields `model_size`, `segment_analysis` and `engine`.
 
-Set `engine=whisper` for Whisper transcription and optional transcript-segment analysis. Set `engine=voxlingua107` to use the optional VoxLingua107 107-class spoken-language classifier; install `pip install -e ".[low-resource,api]"` first.
+Set `engine=whisper` for Whisper transcription and optional transcript-segment analysis. Set `acoustic_analysis=true` to additionally run VoxLingua107 over overlapping raw-audio windows and return time-bounded acoustic language segments. This option requires `pip install -e ".[low-resource,api]"` and is independent of the transcript-derived segment heuristic. Set `engine=voxlingua107` to use the optional VoxLingua107 107-class spoken-language classifier; install `pip install -e ".[low-resource,api]"` first.
 
 The audio upload limit defaults to 25 MiB and can be changed with `LANGUAGE_DETECTOR_MAX_UPLOAD_BYTES`. Keep the service bound to localhost unless it is deployed behind authentication, TLS, rate limiting, and an appropriately configured reverse proxy. Do not expose an unauthenticated inference endpoint directly to the public internet.
 

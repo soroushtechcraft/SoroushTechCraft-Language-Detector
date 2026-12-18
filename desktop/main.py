@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from language_detector.acoustic_segments import detect_acoustic_language_segments
 from language_detector.audio import detect_audio_language
 from language_detector.common import language_name
 from language_detector.segments import detect_audio_segments
@@ -40,10 +41,12 @@ class DetectorWindow(QMainWindow):
         whisper_button = QPushButton("Whisper: detect + transcribe audio")
         segment_button = QPushButton("Analyze possible language changes")
         voxlingua_button = QPushButton("VoxLingua107: 107-class speech detection")
+        acoustic_button = QPushButton("Acoustic language-change detection (sliding windows)")
         text_button.clicked.connect(self.analyze_text)
         whisper_button.clicked.connect(self.analyze_audio)
         segment_button.clicked.connect(self.analyze_segments)
         voxlingua_button.clicked.connect(self.analyze_voxlingua)
+        acoustic_button.clicked.connect(self.analyze_acoustic_segments)
         layout = QVBoxLayout()
         layout.addWidget(QLabel("SOROUSH TECH CRAFT · LANGUAGE DETECTOR"))
         layout.addWidget(self.input)
@@ -51,6 +54,7 @@ class DetectorWindow(QMainWindow):
         layout.addWidget(whisper_button)
         layout.addWidget(segment_button)
         layout.addWidget(voxlingua_button)
+        layout.addWidget(acoustic_button)
         layout.addWidget(self.output)
         root = QWidget()
         root.setLayout(layout)
@@ -108,6 +112,24 @@ class DetectorWindow(QMainWindow):
         except Exception as exc:  # noqa: BLE001
             QMessageBox.critical(self, "Segment analysis failed", str(exc))
 
+    def analyze_acoustic_segments(self) -> None:
+        path = self._select_audio()
+        if not path:
+            return
+        try:
+            results = detect_acoustic_language_segments(path)
+            self.output.setPlainText(
+                "\n".join(
+                    f"[{item.start:.2f}s–{item.end:.2f}s] "
+                    f"{item.language} (score={item.score:.3f})"
+                    for item in results
+                )
+                + "\n\nLabels come directly from overlapping audio windows, "
+                "not from a transcript. VoxLingua107 is a closed-set classifier."
+            )
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.critical(self, "Acoustic analysis failed", str(exc))
+
     def analyze_voxlingua(self) -> None:
         path = self._select_audio()
         if not path:
@@ -126,6 +148,9 @@ class DetectorWindow(QMainWindow):
 
 
 def main() -> None:
+    if "--package-smoke-test" in sys.argv:
+        print("Desktop package imports completed successfully.")
+        return
     app = QApplication(sys.argv)
     window = DetectorWindow()
     window.show()

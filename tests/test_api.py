@@ -30,3 +30,29 @@ def test_text_endpoint_returns_ranked_candidates(monkeypatch):
     assert response.status_code == 200
     assert response.json()["best"]["language"] == "fa"
     assert response.json()["best"]["language_name"] == "Persian"
+
+
+def test_audio_endpoint_uses_whisper_engine(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        api,
+        "detect_audio_language",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            language="fa",
+            probability=0.88,
+            transcription="سلام",
+        ),
+    )
+    monkeypatch.setattr(api, "language_name", lambda _code: "Persian")
+    client = TestClient(api.app)
+
+    response = client.post(
+        "/detect/audio",
+        files={"file": ("sample.wav", b"fake-audio", "audio/wav")},
+        data={"engine": "whisper", "segment_analysis": "false"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["language"] == "fa"
+    assert response.json()["transcription"] == "سلام"

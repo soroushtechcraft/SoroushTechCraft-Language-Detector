@@ -1,0 +1,102 @@
+name: Real multilingual benchmark
+
+on:
+  push:
+    branches: ["research/**"]
+    paths:
+      - "evaluation/**"
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+  workflow_dispatch:
+    inputs:
+      languages:
+        description: "Space-separated FLEURS configs, e.g. fa_ir en_us am_et ha_ng"
+        required: true
+        default: "fa_ir en_us am_et ha_ng"
+      per_split:
+        description: "Maximum samples per language and split"
+        required: true
+        default: "100"
+      whisper_size:
+        description: "Whisper model size"
+        required: true
+        default: "small"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install evaluation engines
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[app,api,low-resource,evaluation,dev]"
+      - name: Prepare FLEURS validation and test subsets
+        env:
+          FLEURS_LANGUAGES: ${{ inputs.languages || 'fa_ir en_us am_et ha_ng' }}
+          FLEURS_PER_SPLIT: ${{ inputs.per_split || '100' }}
+        run: |
+          python evaluation/prepare_fleurs.py \
+            --languages $FLEURS_LANGUAGES \
+            --per-split "$FLEURS_PER_SPLIT" \
+            --splits validation test
+      - name: Run Whisper, FastText and VoxLingua107
+        env:
+          WHISPER_SIZE: ${{ inputs.whisper_size || 'small' }}
+          WHISPER_DEVICE: cpu
+          WHISPER_COMPUTE_TYPE: int8
+          VOXLINGUA_DEVICE: cpu
+        run: |
+          python evaluation/run_models.py data/fleurs/manifest.csv \
+            --whisper-size "$WHISPER_SIZE" \
+            --output reports/predictions.csv
+      - name: Smoke-test REST API with a real FLEURS audio recording
+        env:
+          VOXLINGUA_DEVICE: cpu
+          WHISPER_DEVICE: cpu
+          WHISPER_COMPUTE_TYPE: int8
+        run: |
+          python evaluation/smoke_api.py data/fleurs/manifest.csv \
+            --output reports/api-audio-smoke.json
+      - name: Compare models and select per-language candidates on validation only
+        run: python evaluation/compare_models.py reports/predictions.csv --output reports/comparison.json
+      - name: Build controlled mixed-language test clips
+        env:
+          FLEURS_LANGUAGES: ${{ inputs.languages || 'fa_ir en_us am_et ha_ng' }}
+        run: |
+          python evaluation/create_mixed_audio.py data/fleurs/manifest.csv \
+            --languages $FLEURS_LANGUAGES \
+            --sequences 20 \
+            --min-utterance-seconds 1.5
+      - name: Evaluate acoustic language-change detection
+        env:
+          VOXLINGUA_DEVICE: cpu
+        run: |
+          python evaluation/evaluate_acoustic.py \
+            data/mixed/manifest.csv data/mixed/segments.csv \
+            --window-seconds 1.5 --hop-seconds 0.75 --min-window-seconds 1.5 \
+            --output reports/acoustic-mixed.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multilingual-benchmark-${{ github.run_id }}
+          path: |
+            reports/
+            data/fleurs/manifest.csv
+            data/mixed/manifest.csv
+            data/mixed/segments.csv
+          if-no-files-found: error
+          retention-days: 30

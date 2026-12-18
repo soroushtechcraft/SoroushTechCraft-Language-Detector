@@ -21,8 +21,10 @@ A checked implementation item means code and automated tests exist. It does **no
 - [x] Estimate a language for each sufficiently long transcript segment using FastText.
 - [x] Mark short or unclassifiable segments as `und`.
 - [x] Add unit tests for segment sequencing and short-segment handling.
-- [ ] Validate segment estimates against manually annotated multilingual recordings.
-- [ ] Evaluate acoustic segmentation and dedicated speech-language identification models.
+- [ ] Validate transcript-segment estimates against manually annotated natural multilingual recordings.
+- [x] Add VoxLingua107 sliding-window acoustic language identification for overlapping raw-audio windows.
+- [x] Add controlled concatenated-utterance mixed-language test generation and time-aligned acoustic evaluation.
+- [ ] Validate acoustic boundaries on natural within-sentence code-switch recordings with human annotations.
 
 **Method limitation:** this first implementation transcribes with Whisper and runs FastText on each transcript segment. It is a transcript-based heuristic, not acoustic language identification, word-level tagging, or speaker diarization. Short segments may remain undetermined.
 
@@ -33,10 +35,14 @@ A checked implementation item means code and automated tests exist. It does **no
 - [x] Document that FastText's 176 labels and Whisper's speech coverage are different inventories.
 - [x] Add a reproducible procedure for selecting and evaluating low-resource language datasets.
 - [ ] Add a verified per-language inventory from authoritative model artefacts.
-- [ ] Select licensed, representative datasets for target low-resource languages.
-- [ ] Benchmark candidate models on speaker-disjoint held-out test sets.
-- [ ] Add fallback routing only where evaluation demonstrates a measurable benefit.
-- [ ] Publish per-language precision, recall, macro-F1 and support.
+- [x] Register FLEURS (102-language benchmark) and Mozilla Common Voice as candidate licensed datasets.
+- [x] Add pinned-revision FLEURS validation/test subset preparation.
+- [x] Add inference runner for Whisper, FastText reference text, FastText on Whisper transcripts and VoxLingua107.
+- [x] Add per-language recall, Macro-F1, bootstrap accuracy intervals, exact paired McNemar tests and Holm correction.
+- [ ] Complete real benchmark runs and review their uploaded reports.
+- [ ] Add Common Voice spontaneous-speech evaluation for selected accessible languages.
+- [ ] Add fallback routing only where held-out evaluation demonstrates a measurable benefit.
+- [ ] Publish validated per-language precision, recall, macro-F1 and support.
 
 No claim of complete world-language coverage is made. Language support must be verified per model, language variety and task.
 
@@ -54,9 +60,11 @@ No claim of complete world-language coverage is made. Language support must be v
 
 - [x] Add a native PySide6 desktop client for text and audio file detection.
 - [x] Add a desktop dependency group and local run instructions.
-- [ ] Test GUI workflows on Windows, macOS and Linux.
+- [x] Add PyInstaller packaging workflow with Windows Inno Setup, macOS DMG and Linux AppImage build definitions.
+- [x] Add native-runner executable startup smoke checks.
+- [ ] Complete native package builds and actual install/launch acceptance tests on all three operating systems.
 - [ ] Add progress/cancellation and background inference workers.
-- [ ] Build and sign reproducible Windows installers; evaluate macOS/Linux packages.
+- [ ] Sign/notarize binaries before public distribution.
 
 The current desktop client is source-run software, not a signed installer.
 
@@ -64,11 +72,13 @@ The current desktop client is source-run software, not a signed installer.
 
 - [x] Add a CSV-based evaluation script for accuracy, macro-F1, per-language recall, support and confusion pairs.
 - [x] Document dataset provenance, licensing, speaker-disjoint splits and held-out test protocol.
-- [x] Add unit tests for metric calculations.
-- [ ] Acquire or prepare licensed, human-verified audio and text test corpora.
-- [ ] Run baseline and candidate-model experiments across languages and recording conditions.
-- [ ] Report confidence intervals, latency and peak memory on documented hardware.
-- [ ] Publish machine-readable results with dataset and model versions.
+- [x] Add FLEURS preparation and benchmark execution workflows.
+- [x] Add paired statistical comparisons and hardware/package metadata.
+- [x] Add controlled mixed-audio test generator and acoustic boundary metrics.
+- [ ] Complete benchmark runs and review the real output artifacts.
+- [ ] Acquire Common Voice spontaneous speech and human-annotated natural code-switch test recordings.
+- [ ] Run robustness experiments across accents, noise, devices and recording conditions.
+- [ ] Publish validated machine-readable results with dataset and model revisions.
 
 **No empirical accuracy percentage is published yet.** The evaluation tooling is implemented, but credible scientific results require real labelled datasets and completed experiments.
 

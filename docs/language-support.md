@@ -28,6 +28,14 @@ The first inference downloads model artefacts. Configure `VOXLINGUA_DEVICE=cpu` 
 6. Add routing or fallback models only when reproducible results show a benefit.
 7. Publish per-language support, recall, macro-F1, uncertainty and known failure modes.
 
-## Segment-level mixed-language detection
+## Two distinct mixed-language analysis paths
 
-The current segment analysis transcribes speech with Whisper, then applies FastText to each transcript segment. This can surface likely language changes, but it is a text-derived heuristic. It is not acoustic language identification, speaker diarization, or word-level detection. Very short segments are marked `und` (undetermined) rather than assigned a fabricated label.
+### Transcript-derived estimates
+
+Whisper transcribes speech, then FastText estimates a language for each sufficiently long transcript segment. This is a text-derived heuristic, not acoustic identification, speaker diarization or word-level detection. Very short segments are marked `und`.
+
+### Raw-audio acoustic windows
+
+The optional VoxLingua107 path classifies overlapping raw-audio windows without requiring a transcript. It can estimate broad language changes at window resolution. Its classifier is closed-set, and window boundaries are approximate; it is not a word-level or open-set language detector. Natural code-switching requires separate human-annotated validation.
+
+See [dataset register](../evaluation/DATASETS.md) and [release gates](RELEASE-GATES.md).

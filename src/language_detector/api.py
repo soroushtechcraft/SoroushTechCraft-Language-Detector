@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
+from .acoustic_segments import detect_acoustic_language_segments
 from .audio import detect_audio_language
 from .common import language_name
 from .registry import get_model_coverage
@@ -83,6 +84,7 @@ async def detect_audio(
     model_size: Annotated[str, Form()] = "small",
     segment_analysis: Annotated[bool, Form()] = True,
     engine: Annotated[str, Form()] = "whisper",
+    acoustic_analysis: Annotated[bool, Form()] = False,
 ) -> dict:
     temp_path, _suffix = await _store_upload(file)
     try:
@@ -109,6 +111,13 @@ async def detect_audio(
             "model": "Whisper",
             "score_semantics": "Whisper language probability; not calibrated accuracy.",
         }
+        if acoustic_analysis:
+            acoustic = detect_acoustic_language_segments(temp_path)
+            payload["acoustic_segments"] = [item.__dict__ for item in acoustic]
+            payload["acoustic_method"] = (
+                "VoxLingua107 classifies overlapping raw-audio windows; "
+                "closed-set labels, not word-level boundaries."
+            )
         if segment_analysis:
             segments = detect_audio_segments(temp_path, model_size=model_size)
             payload["segments"] = [item.__dict__ for item in segments]

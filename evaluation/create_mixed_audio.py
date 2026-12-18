@@ -38,20 +38,28 @@ def main() -> None:
     parser.add_argument("--languages", nargs="+", required=True)
     parser.add_argument("--sequences", type=int, default=40)
     parser.add_argument("--utterances", type=int, default=4)
+    parser.add_argument("--min-utterance-seconds", type=float, default=1.5)
+    parser.add_argument("--max-utterance-seconds", type=float, default=8.0)
     parser.add_argument("--seed", type=int, default=41)
     args = parser.parse_args()
+    if args.min_utterance_seconds < 1.5:
+        parser.error("--min-utterance-seconds must be at least 1.5 for VoxLingua107.")
     rng = random.Random(args.seed)
     with args.manifest.open(encoding="utf-8-sig", newline="") as stream:
         manifest = list(csv.DictReader(stream))
+
     pool: dict[str, list[dict[str, str]]] = defaultdict(list)
     for row in manifest:
         if row["split"] != "test" or row["gold"] not in args.languages:
             continue
-        if float(row.get("duration_seconds") or 0) >= 3.0:
+        if float(row.get("duration_seconds") or 0) >= args.min_utterance_seconds:
             pool[row["gold"]].append(row)
     missing = [lang for lang in args.languages if not pool[lang]]
     if missing:
-        parser.error(f"No sufficiently long test utterances for: {', '.join(missing)}")
+        parser.error(
+            f"No test utterances at least {args.min_utterance_seconds:.1f}s long for: "
+            f"{', '.join(missing)}"
+        )
 
     args.output.mkdir(parents=True, exist_ok=True)
     audio_rows, segment_rows = [], []
@@ -64,6 +72,7 @@ def main() -> None:
             language = rng.choice(choices)
             chosen.append(rng.choice(pool[language]))
             previous = language
+
         chunks, timeline = [], []
         cursor = 0.0
         for position, row in enumerate(chosen):
@@ -71,10 +80,9 @@ def main() -> None:
             if not source.is_absolute():
                 source = Path.cwd() / source
             audio, rate = load_audio(source)
-            if rate != 16_000 or len(audio) < 48_000:
-                continue
-            # Cap very long utterances while preserving a minimum usable window.
-            audio = audio[: 8 * 16_000]
+            if rate != 16_000 or len(audio) < int(args.min_utterance_seconds * 16_000):
+                raise RuntimeError(f"Manifest duration mismatch for {row['sample_id']}")
+            audio = audio[: int(args.max_utterance_seconds * 16_000)]
             start = cursor
             chunks.append(audio)
             cursor += len(audio) / 16_000
@@ -89,8 +97,7 @@ def main() -> None:
             if position < len(chosen) - 1:
                 chunks.append(silence)
                 cursor += len(silence) / 16_000
-        if len(timeline) < 2:
-            continue
+
         recording_id = f"mix-{sequence:05d}"
         digest = hashlib.sha256(recording_id.encode()).hexdigest()[:12]
         destination = args.output / f"{digest}.wav"
@@ -105,8 +112,7 @@ def main() -> None:
 
     with (args.output / "manifest.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(
-            stream,
-            fieldnames=["sample_id", "audio_path", "split", "duration_seconds"],
+            stream, fieldnames=["sample_id", "audio_path", "split", "duration_seconds"]
         )
         writer.writeheader()
         writer.writerows(audio_rows)

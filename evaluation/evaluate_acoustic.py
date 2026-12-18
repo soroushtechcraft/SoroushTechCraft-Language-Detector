@@ -18,6 +18,9 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("reports/acoustic-mixed.json"))
     parser.add_argument("--frame-seconds", type=float, default=0.5)
     parser.add_argument("--boundary-tolerance", type=float, default=1.5)
+    parser.add_argument("--window-seconds", type=float, default=3.0)
+    parser.add_argument("--hop-seconds", type=float, default=1.5)
+    parser.add_argument("--min-window-seconds", type=float, default=1.5)
     args = parser.parse_args()
 
     with args.manifest.open(encoding="utf-8-sig", newline="") as stream:
@@ -34,7 +37,12 @@ def main() -> None:
         path = Path(recording["audio_path"])
         if not path.is_absolute():
             path = Path.cwd() / path
-        predicted = detect_acoustic_language_segments(path)
+        predicted = detect_acoustic_language_segments(
+            path,
+            window_seconds=args.window_seconds,
+            hop_seconds=args.hop_seconds,
+            min_window_seconds=args.min_window_seconds,
+        )
         truth = sorted(gold[recording["sample_id"]], key=lambda item: float(item["start"]))
         duration = float(recording["duration_seconds"])
         cursor = args.frame_seconds / 2

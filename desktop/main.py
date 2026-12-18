@@ -119,12 +119,12 @@ class DetectorWindow(QMainWindow):
         try:
             results = detect_acoustic_language_segments(path)
             self.output.setPlainText(
-                "\\n".join(
+                "\n".join(
                     f"[{item.start:.2f}s–{item.end:.2f}s] "
                     f"{item.language} (score={item.score:.3f})"
                     for item in results
                 )
-                + "\\n\\nLabels come directly from overlapping audio windows, "
+                + "\n\nLabels come directly from overlapping audio windows, "
                 "not from a transcript. VoxLingua107 is a closed-set classifier."
             )
         except Exception as exc:  # noqa: BLE001

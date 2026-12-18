@@ -75,13 +75,15 @@ jobs:
         run: |
           python evaluation/create_mixed_audio.py data/fleurs/manifest.csv \
             --languages $FLEURS_LANGUAGES \
-            --sequences 20
+            --sequences 20 \
+            --min-utterance-seconds 1.5
       - name: Evaluate acoustic language-change detection
         env:
           VOXLINGUA_DEVICE: cpu
         run: |
           python evaluation/evaluate_acoustic.py \
             data/mixed/manifest.csv data/mixed/segments.csv \
+            --window-seconds 1.5 --hop-seconds 0.75 --min-window-seconds 1.5 \
             --output reports/acoustic-mixed.json
       - uses: actions/upload-artifact@v4
         with:

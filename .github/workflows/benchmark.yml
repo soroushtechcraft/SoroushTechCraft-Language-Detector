@@ -90,7 +90,7 @@ jobs:
             data/mixed/manifest.csv data/mixed/segments.csv \
             --window-seconds 1.5 --hop-seconds 0.75 --min-window-seconds 1.5 \
             --output reports/acoustic-mixed.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: multilingual-benchmark-${{ github.run_id }}
           path: |

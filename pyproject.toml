@@ -45,7 +45,7 @@ evaluation = [
   "pyarrow>=15.0.0,<20.0.0",
   "soundfile>=0.12.1",
   "scikit-learn>=1.5.0",
-  "numpy>=1.26.0,<2",
+  "numpy>=1.26.0,<3",
   "psutil>=5.9.0",
 ]
 dev = [
